@@ -24,6 +24,8 @@ import org.springframework.web.reactive.function.client.WebClientRequestExceptio
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 
 import java.util.Date;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
@@ -51,14 +53,15 @@ public class AuthServiceImplement implements AuthService {
     private String clientSecret ;
 
     @Override
+    @Transactional
     public Map<String,Object> login(UserLoginRequest request) {
         String username = request.getUsername() ;
         String password = request.getPassword();
 
         User user = userRepository.findUserByUsername(username)
-                .orElseThrow(() -> new BusinessException("Tài khoản có tên đăng nhập " + username +" không tồn tại !"));
+                .orElseThrow(() -> new BusinessException(401, "INVALID_CREDENTIALS"));
         if ("LOCKED".equals(user.getStatus())) {
-            throw new BusinessException("Tài khoản người dùng có tên đăng nhập " + username + " hiện đang bị khóa");
+            throw new BusinessException(401, "INVALID_CREDENTIALS");
         }
 
         MultiValueMap<String, String> formData = new LinkedMultiValueMap<>();
@@ -69,15 +72,29 @@ public class AuthServiceImplement implements AuthService {
         formData.add("password", password);
 
         // 2. Gọi API chuẩn với Content-Type phù hợp
-        Map<String, Object> response = webClientBuilder.build()
-                .post()
-                .uri(serverUrl + "/realms/" + realm + "/protocol/openid-connect/token")
-                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
-                .bodyValue(formData)
-                .retrieve()
-                .bodyToMono(new ParameterizedTypeReference<Map<String, Object>>() {})
-                .block();
-        return response;
+        try {
+            Map<String, Object> response = webClientBuilder.build()
+                    .post()
+                    .uri(serverUrl + "/realms/" + realm + "/protocol/openid-connect/token")
+                    .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                    .bodyValue(formData)
+                    .retrieve()
+                    .bodyToMono(new ParameterizedTypeReference<Map<String, Object>>() {})
+                    .block();
+            if (response != null) {
+                user.setLastLoginAt(LocalDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh")));
+                userRepository.save(user);
+            }
+            return response;
+        } catch (WebClientResponseException.BadRequest | WebClientResponseException.Unauthorized exception) {
+            throw new BusinessException(401, "INVALID_CREDENTIALS");
+        } catch (WebClientResponseException exception) {
+            log.warn("Identity provider returned HTTP {} during login", exception.getStatusCode().value());
+            throw new BusinessException(502, "IDENTITY_PROVIDER_ERROR");
+        } catch (WebClientRequestException exception) {
+            log.warn("Unable to reach identity provider during login");
+            throw new BusinessException(502, "IDENTITY_PROVIDER_ERROR");
+        }
     }
 
     @Override
@@ -89,16 +106,24 @@ public class AuthServiceImplement implements AuthService {
         formData.add("refresh_token", refreshToken.getRefreshToken());
 
         // Gọi API Keycloak
-        Map<String, Object> response = webClientBuilder.build()
-                .post()
-                .uri(serverUrl + "/realms/" + realm + "/protocol/openid-connect/token")
-                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
-                .bodyValue(formData)
-                .retrieve()
-                .bodyToMono(new ParameterizedTypeReference<Map<String, Object>>() {})
-                .block();
-
-        return response;
+        try {
+            return webClientBuilder.build()
+                    .post()
+                    .uri(serverUrl + "/realms/" + realm + "/protocol/openid-connect/token")
+                    .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                    .bodyValue(formData)
+                    .retrieve()
+                    .bodyToMono(new ParameterizedTypeReference<Map<String, Object>>() {})
+                    .block();
+        } catch (WebClientResponseException.BadRequest | WebClientResponseException.Unauthorized exception) {
+            throw new BusinessException(401, "INVALID_REFRESH_TOKEN");
+        } catch (WebClientResponseException exception) {
+            log.warn("Identity provider returned HTTP {} during token refresh", exception.getStatusCode().value());
+            throw new BusinessException(502, "IDENTITY_PROVIDER_ERROR");
+        } catch (WebClientRequestException exception) {
+            log.warn("Unable to reach identity provider during token refresh");
+            throw new BusinessException(502, "IDENTITY_PROVIDER_ERROR");
+        }
     }
 
     @Override
@@ -124,10 +149,10 @@ public class AuthServiceImplement implements AuthService {
 
         } catch (WebClientResponseException.BadRequest e) {
             // Refresh token hết hạn / session đã đóng -> coi như đã logout
-            log.warn("Session Keycloak đã hết hạn hoặc đã đóng: {}", e.getResponseBodyAsString());
+            log.warn("Keycloak session is expired or already closed");
 
         } catch (WebClientResponseException | WebClientRequestException e) {
-            log.error("Lỗi khi logout trên Keycloak: {}", e.getMessage(), e);
+            log.error("Identity provider error while logout");
             throw new BusinessException(502, "IDENTITY_PROVIDER_ERROR");
         }
     }
@@ -146,10 +171,16 @@ public class AuthServiceImplement implements AuthService {
         try {
             UserLoginRequest userLogin = new UserLoginRequest(username, request.getCurrentPassword());
             verificationTokens = this.login(userLogin);
+        } catch (BusinessException e) {
+            if (e.getErrorCode() == 401
+                    && "INVALID_CREDENTIALS".equals(e.getMessage())) {
+                throw new BusinessException(422, "WRONG_CURRENT_PASSWORD");
+            }
+            throw e;
         } catch (WebClientResponseException.BadRequest e) {
             throw new BusinessException(422, "WRONG_CURRENT_PASSWORD");
         } catch (WebClientResponseException | WebClientRequestException e) {
-            log.error("Không thể xác thực mật khẩu hiện tại trên Keycloak: {}", e.getMessage(), e);
+            log.error("Identity provider error while verifying the current password");
             throw new BusinessException(502, "IDENTITY_PROVIDER_ERROR");
         }
 
@@ -173,7 +204,7 @@ public class AuthServiceImplement implements AuthService {
             if (e.getResponse() != null && e.getResponse().getStatus() == 400) {
                 throw new BusinessException(422, "WEAK_PASSWORD");
             }
-            log.error("Không thể đổi mật khẩu trên Keycloak: {}", e.getMessage(), e);
+            log.error("Identity provider error while resetting password");
             throw new BusinessException(502, "IDENTITY_PROVIDER_ERROR");
         }
 

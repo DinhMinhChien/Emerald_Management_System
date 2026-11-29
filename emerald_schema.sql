@@ -395,3 +395,183 @@ CREATE TABLE incident_events (
 );
 
 SHOW CREATE TABLE emerald_system.users;
+
+-- =====================================================================
+-- 7. Dữ liệu mẫu dùng để kiểm thử API
+-- Chạy sau khi đã tạo đủ schema. Các ID cố định giúp dễ gọi API.
+-- =====================================================================
+
+USE emerald_system;
+
+INSERT INTO towers (id, code, name, deleted, created_by) VALUES
+    ('10000000-0000-4000-8000-000000000001', 'A', 'Tòa A', 0, 'seed'),
+    ('10000000-0000-4000-8000-000000000002', 'B', 'Tòa B', 0, 'seed'),
+    ('10000000-0000-4000-8000-000000000003', 'C', 'Tòa C', 0, 'seed');
+
+INSERT INTO apartments (
+    id, tower_id, code, floor, area_m2, bedrooms, bathrooms, status, deleted, created_by
+) VALUES
+    ('20000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001', 'A-1201', 12, 72.50, 2, 2, 'OCCUPIED', 0, 'seed'),
+    ('20000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000001', 'A-1205', 12, 85.00, 3, 2, 'OCCUPIED', 0, 'seed'),
+    ('20000000-0000-4000-8000-000000000003', '10000000-0000-4000-8000-000000000002', 'B-0802', 8, 68.00, 2, 1, 'REPAIRING', 0, 'seed'),
+    ('20000000-0000-4000-8000-000000000004', '10000000-0000-4000-8000-000000000003', 'C-0504', 5, 95.00, 3, 2, 'VACANT', 0, 'seed');
+
+INSERT INTO residents (
+    id, full_name, birth_date, gender, phone, email, national_id, deleted, created_by
+) VALUES
+    ('30000000-0000-4000-8000-000000000001', 'Nguyễn Văn An', '1985-04-12', 'MALE', '0901000001', 'an.nguyen@example.com', '012345678901', 0, 'seed'),
+    ('30000000-0000-4000-8000-000000000002', 'Trần Thị Bình', '1990-08-23', 'FEMALE', '0901000002', 'binh.tran@example.com', '012345678902', 0, 'seed'),
+    ('30000000-0000-4000-8000-000000000003', 'Lê Minh Cường', '1988-12-05', 'MALE', '0901000003', 'cuong.le@example.com', '012345678903', 0, 'seed'),
+    ('30000000-0000-4000-8000-000000000004', 'Phạm Thùy Dung', '2012-06-18', 'FEMALE', '0901000004', 'dung.pham@example.com', '012345678904', 0, 'seed');
+
+INSERT INTO users (
+    id, role, username, full_name, must_change_password, status, resident_id,
+    last_login_at, deleted, created_by
+) VALUES
+    ('40000000-0000-4000-8000-000000000001', 'MANAGER', 'manager', 'Trần Văn Quản', 0, 'ACTIVE', NULL, '2026-11-28 08:10:00', 0, 'seed'),
+    ('40000000-0000-4000-8000-000000000002', 'RESIDENT', '0901000001', 'Nguyễn Văn An', 0, 'ACTIVE', '30000000-0000-4000-8000-000000000001', '2026-11-28 07:45:00', 0, 'seed'),
+    ('40000000-0000-4000-8000-000000000003', 'RESIDENT', '0901000002', 'Trần Thị Bình', 1, 'ACTIVE', '30000000-0000-4000-8000-000000000002', '2026-11-27 18:20:00', 0, 'seed'),
+    ('40000000-0000-4000-8000-000000000004', 'RESIDENT', '0901000003', 'Lê Minh Cường', 0, 'LOCKED', '30000000-0000-4000-8000-000000000003', NULL, 0, 'seed');
+
+INSERT INTO residencies (
+    id, apartment_id, resident_id, role, relation, start_date, end_date, end_reason,
+    deleted, created_by
+) VALUES
+    ('50000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000001', '30000000-0000-4000-8000-000000000001', 'HEAD', NULL, '2024-01-10', NULL, NULL, 0, 'seed'),
+    ('50000000-0000-4000-8000-000000000002', '20000000-0000-4000-8000-000000000002', '30000000-0000-4000-8000-000000000002', 'HEAD', NULL, '2023-05-20', NULL, NULL, 0, 'seed'),
+    ('50000000-0000-4000-8000-000000000003', '20000000-0000-4000-8000-000000000003', '30000000-0000-4000-8000-000000000003', 'HEAD', NULL, '2022-09-15', NULL, NULL, 0, 'seed'),
+    ('50000000-0000-4000-8000-000000000004', '20000000-0000-4000-8000-000000000001', '30000000-0000-4000-8000-000000000004', 'MEMBER', 'CHILD', '2024-01-10', NULL, NULL, 0, 'seed');
+
+INSERT INTO vehicle_quotas (
+    vehicle_type, max_per_apartment, deleted, created_by
+) VALUES
+    ('MOTORBIKE', 2, 0, 'seed'),
+    ('CAR', 1, 0, 'seed');
+
+INSERT INTO vehicles (
+    id, apartment_id, user_resident_id, type, plate_number, card_number,
+    issued_at, revoked_at, status, deleted, created_by
+) VALUES
+    ('60000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000001', '30000000-0000-4000-8000-000000000001', 'MOTORBIKE', '29A1-12345', 'CARD-M01', '2024-02-01', NULL, 'ACTIVE', 0, 'seed'),
+    ('60000000-0000-4000-8000-000000000002', '20000000-0000-4000-8000-000000000001', '30000000-0000-4000-8000-000000000004', 'MOTORBIKE', '29A1-23456', 'CARD-M02', '2024-02-01', NULL, 'ACTIVE', 0, 'seed'),
+    ('60000000-0000-4000-8000-000000000003', '20000000-0000-4000-8000-000000000002', '30000000-0000-4000-8000-000000000002', 'CAR', '30G-56789', 'CARD-C01', '2024-03-10', NULL, 'ACTIVE', 0, 'seed'),
+    ('60000000-0000-4000-8000-000000000004', '20000000-0000-4000-8000-000000000003', '30000000-0000-4000-8000-000000000003', 'MOTORBIKE', '51H1-99999', 'CARD-M03', '2023-06-01', '2025-12-31', 'REVOKED', 0, 'seed');
+
+INSERT INTO fee_tariffs (
+    id, fee_type, tier_name, min_area_m2, max_area_m2, amount,
+    effective_from, effective_to, deleted, created_by
+) VALUES
+    ('70000000-0000-4000-8000-000000000001', 'MANAGEMENT', NULL, NULL, NULL, 12000,
+        '2026-01-01', NULL, 0, 'seed'),
+    ('70000000-0000-4000-8000-000000000002', 'SERVICE', 'Mức 1', 0.00, 80.00, 8000,
+        '2026-01-01', NULL, 0, 'seed'),
+    ('70000000-0000-4000-8000-000000000003', 'SERVICE', 'Mức 2', 80.00, NULL, 10000,
+        '2026-01-01', NULL, 0, 'seed'),
+    ('70000000-0000-4000-8000-000000000004', 'PARKING_MOTORBIKE', NULL, NULL, NULL, 120000,
+        '2026-01-01', NULL, 0, 'seed'),
+    ('70000000-0000-4000-8000-000000000005', 'PARKING_CAR', NULL, NULL, NULL, 360000,
+        '2026-01-01', NULL, 0, 'seed');
+
+INSERT INTO billing_periods (
+    id, year, month, due_date, deleted, created_by
+) VALUES
+    ('80000000-0000-4000-8000-000000000001', 2026, 9, '2026-09-25', 0, 'manager'),
+    ('80000000-0000-4000-8000-000000000002', 2026, 10, '2026-10-25', 0, 'manager'),
+    ('80000000-0000-4000-8000-000000000003', 2026, 11, '2026-12-10', 0, 'manager');
+
+INSERT INTO invoices (
+    id, period_id, apartment_id, recipient_resident_id, recipient_name,
+    area_m2, service_tier_name, total_amount, due_date, status,
+    paid_on, paid_note, received_by, voided_at, void_reason, void_note,
+    deleted, created_by
+) VALUES
+    ('90000000-0000-4000-8000-000000000001', '80000000-0000-4000-8000-000000000003', '20000000-0000-4000-8000-000000000001', '30000000-0000-4000-8000-000000000001', 'Nguyễn Văn An',
+        72.50, 'Mức 1', 1104000, '2026-12-10', 'PENDING',
+        NULL, NULL, NULL, NULL, NULL, NULL, 0, 'manager'),
+    ('90000000-0000-4000-8000-000000000002', '80000000-0000-4000-8000-000000000003', '20000000-0000-4000-8000-000000000002', '30000000-0000-4000-8000-000000000002', 'Trần Thị Bình',
+        85.00, 'Mức 2', 1595000, '2026-12-10', 'PAID',
+        '2026-11-26', 'Nộp tại văn phòng Ban quản lý', 'Trần Văn Quản',
+        NULL, NULL, NULL, 0, 'manager'),
+    ('90000000-0000-4000-8000-000000000003', '80000000-0000-4000-8000-000000000003', '20000000-0000-4000-8000-000000000003', '30000000-0000-4000-8000-000000000003', 'Lê Minh Cường',
+        68.00, 'Mức 1', 896000, '2026-12-10', 'VOID',
+        NULL, NULL, NULL, '2026-11-20 09:30:00', 'WRONG_APARTMENT',
+        'Căn đang trong diện sửa chữa', 0, 'manager'),
+    ('90000000-0000-4000-8000-000000000004', '80000000-0000-4000-8000-000000000002', '20000000-0000-4000-8000-000000000001', '30000000-0000-4000-8000-000000000001', 'Nguyễn Văn An',
+        72.50, 'Mức 1', 1104000, '2026-10-25', 'PAID',
+        '2026-10-20', 'Đã thu đủ', 'Trần Văn Quản',
+        NULL, NULL, NULL, 0, 'manager');
+
+INSERT INTO invoice_items (
+    id, invoice_id, tariff_id, fee_type, description, quantity,
+    unit_amount, amount, deleted, created_by
+) VALUES
+    ('a0000000-0000-4000-8000-000000000001', '90000000-0000-4000-8000-000000000001', '70000000-0000-4000-8000-000000000001', 'MANAGEMENT',
+        'Phí quản lý - 72.50 m²', 72, 12000, 864000, 0, 'manager'),
+    ('a0000000-0000-4000-8000-000000000002', '90000000-0000-4000-8000-000000000001', '70000000-0000-4000-8000-000000000002', 'SERVICE',
+        'Phí dịch vụ Mức 1', 1, 120000, 120000, 0, 'manager'),
+    ('a0000000-0000-4000-8000-000000000003', '90000000-0000-4000-8000-000000000001', '70000000-0000-4000-8000-000000000004', 'PARKING_MOTORBIKE',
+        '2 xe máy', 1, 120000, 120000, 0, 'manager'),
+    ('a0000000-0000-4000-8000-000000000004', '90000000-0000-4000-8000-000000000002', '70000000-0000-4000-8000-000000000001', 'MANAGEMENT',
+        'Phí quản lý - 85 m²', 85, 12000, 1020000, 0, 'manager'),
+    ('a0000000-0000-4000-8000-000000000005', '90000000-0000-4000-8000-000000000002', '70000000-0000-4000-8000-000000000003', 'SERVICE',
+        'Phí dịch vụ Mức 2', 1, 215000, 215000, 0, 'manager'),
+    ('a0000000-0000-4000-8000-000000000009', '90000000-0000-4000-8000-000000000002', '70000000-0000-4000-8000-000000000005', 'PARKING_CAR',
+        '1 ô tô', 1, 360000, 360000, 0, 'manager'),
+    ('a0000000-0000-4000-8000-000000000006', '90000000-0000-4000-8000-000000000003', '70000000-0000-4000-8000-000000000002', 'SERVICE',
+        'Phí dịch vụ Mức 1', 1, 896000, 896000, 0, 'manager'),
+    ('a0000000-0000-4000-8000-000000000007', '90000000-0000-4000-8000-000000000004', '70000000-0000-4000-8000-000000000001', 'MANAGEMENT',
+        'Phí quản lý - 72.50 m²', 72, 12000, 864000, 0, 'manager'),
+    ('a0000000-0000-4000-8000-000000000008', '90000000-0000-4000-8000-000000000004', '70000000-0000-4000-8000-000000000002', 'SERVICE',
+        'Phí dịch vụ Mức 1', 1, 240000, 240000, 0, 'manager');
+
+INSERT INTO incidents (
+    id, apartment_id, reported_by, reporter_name, channel, title, description, area,
+    status, assignee_name, closed_at, cancelled_at, cancel_reason,
+    deleted, created_by
+) VALUES
+    ('b0000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000001', '30000000-0000-4000-8000-000000000001', 'Nguyễn Văn An', 'PORTAL',
+        'Đèn hành lang tầng 12 hỏng', 'Đèn gần căn A-1201 không sáng.', 'Hành lang tầng 12',
+        'NEW', NULL, NULL, NULL, NULL, 0, 'res-an'),
+    ('b0000000-0000-4000-8000-000000000002', '20000000-0000-4000-8000-000000000002', '30000000-0000-4000-8000-000000000002', 'Trần Thị Bình', 'PHONE',
+        'Thang máy số 2 kêu to', 'Thang máy phát ra tiếng kêu bất thường.', 'Thang máy số 2',
+        'IN_PROGRESS', 'Lê Minh Kỹ thuật', NULL, NULL, NULL, 0, 'manager'),
+    ('b0000000-0000-4000-8000-000000000003', '20000000-0000-4000-8000-000000000001', '30000000-0000-4000-8000-000000000004', 'Phạm Thùy Dung', 'PORTAL',
+        'Đèn cầu thang bộ tầng 8 hỏng', 'Đèn cầu thang không sáng.', 'Cầu thang bộ tầng 8',
+        'CLOSED', 'Lê Minh T', '2026-11-24 15:00:00', NULL, NULL, 0, 'res-dung'),
+    ('b0000000-0000-4000-8000-000000000004', '20000000-0000-4000-8000-000000000003', '30000000-0000-4000-8000-000000000003', 'Lê Minh Cường', 'IN_PERSON',
+        'Vấn đề bếp trong căn', 'Cư dân báo nhầm sang khu vực chung.', 'Căn hộ B-0802',
+        'CANCELLED', NULL, NULL, '2026-11-23 10:30:00', 'OUT_OF_SCOPE', 0, 'manager');
+
+INSERT INTO incident_attachments (
+    id, incident_id, storage_key, deleted, created_by
+) VALUES
+    ('c0000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-000000000001', 'http://localhost:9002/emerald/incidents/2026/11/new-1.jpg', 0, 'res-an'),
+    ('c0000000-0000-4000-8000-000000000002', 'b0000000-0000-4000-8000-000000000002', 'http://localhost:9002/emerald/incidents/2026/11/progress-1.jpg', 0, 'manager'),
+    ('c0000000-0000-4000-8000-000000000003', 'b0000000-0000-4000-8000-000000000003', 'http://localhost:9002/emerald/incidents/2026/11/closed-1.jpg', 0, 'res-dung'),
+    ('c0000000-0000-4000-8000-000000000004', 'b0000000-0000-4000-8000-000000000004', 'http://localhost:9002/emerald/incidents/2026/11/cancelled-1.jpg', 0, 'manager');
+
+INSERT INTO incident_events (
+    id, incident_id, status, assignee_name, note, deleted, created_by
+) VALUES
+    ('d0000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-000000000001', 'NEW', NULL, NULL, 0, 'res-an'),
+    ('d0000000-0000-4000-8000-000000000002', 'b0000000-0000-4000-8000-000000000002', 'ACKNOWLEDGED', NULL, NULL, 0, 'manager'),
+    ('d0000000-0000-4000-8000-000000000003', 'b0000000-0000-4000-8000-000000000002', 'IN_PROGRESS', 'Lê Minh Kỹ thuật', NULL, 0, 'manager'),
+    ('d0000000-0000-4000-8000-000000000004', 'b0000000-0000-4000-8000-000000000003', 'NEW', NULL, NULL, 0, 'res-dung'),
+    ('d0000000-0000-4000-8000-000000000005', 'b0000000-0000-4000-8000-000000000003', 'IN_PROGRESS', 'Lê Minh T', NULL, 0, 'manager'),
+    ('d0000000-0000-4000-8000-000000000006', 'b0000000-0000-4000-8000-000000000003', 'CLOSED', 'Lê Minh T', 'Đã thay bóng đèn mới.', 0, 'manager'),
+    ('d0000000-0000-4000-8000-000000000007', 'b0000000-0000-4000-8000-000000000004', 'CANCELLED', NULL, 'Sự cố thuộc phạm vi căn hộ', 0, 'manager');
+
+-- Kiểm tra nhanh số lượng dữ liệu vừa thêm.
+SELECT 'towers' AS table_name, COUNT(*) AS records FROM towers
+UNION ALL SELECT 'apartments', COUNT(*) FROM apartments
+UNION ALL SELECT 'residents', COUNT(*) FROM residents
+UNION ALL SELECT 'users', COUNT(*) FROM users
+UNION ALL SELECT 'residencies', COUNT(*) FROM residencies
+UNION ALL SELECT 'vehicles', COUNT(*) FROM vehicles
+UNION ALL SELECT 'fee_tariffs', COUNT(*) FROM fee_tariffs
+UNION ALL SELECT 'billing_periods', COUNT(*) FROM billing_periods
+UNION ALL SELECT 'invoices', COUNT(*) FROM invoices
+UNION ALL SELECT 'invoice_items', COUNT(*) FROM invoice_items
+UNION ALL SELECT 'incidents', COUNT(*) FROM incidents
+UNION ALL SELECT 'incident_attachments', COUNT(*) FROM incident_attachments
+UNION ALL SELECT 'incident_events', COUNT(*) FROM incident_events;

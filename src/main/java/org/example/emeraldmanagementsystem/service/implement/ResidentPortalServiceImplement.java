@@ -264,7 +264,7 @@ public class ResidentPortalServiceImplement implements ResidentPortalService {
                 outstanding,
                 items,
                 invoicePage.getTotalElements(),
-                page,
+                page + 1,
                 size
         );
     }
@@ -408,7 +408,7 @@ public class ResidentPortalServiceImplement implements ResidentPortalService {
         return new ResidentIncidentListResponse(
                 items,
                 incidentPage.getTotalElements(),
-                page,
+                page + 1,
                 size
         );
     }
@@ -687,6 +687,7 @@ public class ResidentPortalServiceImplement implements ResidentPortalService {
         Resident resident = new Resident();
         resident.setFullName(request.fullName().trim());
         resident.setBirthDate(request.birthDate());
+        resident.setGender(request.gender());
         resident.setPhone(request.phone() == null || request.phone().isBlank()
                 ? null
                 : request.phone().trim());

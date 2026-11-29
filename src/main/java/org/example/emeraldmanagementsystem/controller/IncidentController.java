@@ -133,16 +133,19 @@ public class IncidentController {
             @RequestParam(required = false) String towerId,
             @RequestParam(required = false) String status,
             @RequestParam(required = false) String apartmentId,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size
+            @RequestParam(defaultValue = "1") int pageNumber,
+            @RequestParam(defaultValue = "20") int pageSize
     ) {
+        if (pageNumber < 1) {
+            throw new org.example.emeraldmanagementsystem.exception.BusinessException(400, "VALIDATION_ERROR");
+        }
         IncidentListResponse response = incidentService.getIncidents(
                 q,
                 towerId,
                 status,
                 apartmentId,
-                page,
-                size
+                pageNumber - 1,
+                pageSize
         );
         return ResponseEntity.ok(
                 BaseResponse.ofSuccess(response, "Lấy danh sách sự cố thành công")

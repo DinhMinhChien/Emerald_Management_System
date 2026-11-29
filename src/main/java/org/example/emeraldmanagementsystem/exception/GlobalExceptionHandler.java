@@ -62,8 +62,8 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler({Exception.class})
     public ResponseEntity<Object> handleException(Exception exception) {
-        String message = getMessage("Exception.message") ;
-        List<String> systemMessage = exception.getMessage().lines().toList();
+        String message = getMessage("Exception.message");
+        List<String> systemMessage = List.of("INTERNAL_SERVER_ERROR");
         int code = 500 ;
         ErrorResponse errorResponse = new ErrorResponse(message,systemMessage,code) ;
         return new ResponseEntity<>(errorResponse,HttpStatus.INTERNAL_SERVER_ERROR) ;
@@ -81,22 +81,23 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler({WebClientResponseException.class})
     public ResponseEntity<Object> handleWebClientException(WebClientResponseException ex) {
-        // Bắt lỗi 400 từ Keycloak (Refresh token hết hạn hoặc sai)
-        if (ex.getStatusCode() == HttpStatus.BAD_REQUEST) {
-            String message = "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.";
-            List<String> systemMessage = List.of("Refresh token hết hạn hoặc không hợp lệ");
-            int code = 401;
-
-            ErrorResponse errorResponse = new ErrorResponse(message, systemMessage, code);
+        int code = ex.getStatusCode().value();
+        if (ex.getStatusCode() == HttpStatus.BAD_REQUEST
+                || ex.getStatusCode() == HttpStatus.UNAUTHORIZED) {
+            code = 401;
+            ErrorResponse errorResponse = new ErrorResponse(
+                    "Thông tin xác thực không hợp lệ.",
+                    List.of("INVALID_CREDENTIALS"),
+                    code
+            );
             return new ResponseEntity<>(errorResponse, HttpStatus.UNAUTHORIZED);
         }
 
-        // Các lỗi khác từ Keycloak
-        String message = "Lỗi xác thực từ server.";
-        List<String> systemMessage = List.of(ex.getMessage());
-        int code = ex.getStatusCode().value();
-
-        ErrorResponse errorResponse = new ErrorResponse(message, systemMessage, code);
+        ErrorResponse errorResponse = new ErrorResponse(
+                "Lỗi xác thực từ server.",
+                List.of("IDENTITY_PROVIDER_ERROR"),
+                code
+        );
         return new ResponseEntity<>(errorResponse, ex.getStatusCode());
     }
 

@@ -8,8 +8,8 @@ import java.util.List;
 public record ResidentListResponse(
         List<ResidentItem> items,
         long total,
-        int page,
-        int size
+        int pageNumber,
+        int pageSize
 ) {
     public record ResidentItem(
             String id,

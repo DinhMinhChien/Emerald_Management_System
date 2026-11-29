@@ -30,20 +30,23 @@ public class BillingPeriodController {
 
     @GetMapping("/preview")
     public ResponseEntity<BaseResponse<BillingPeriodPreviewResponse>> preview(
-            @RequestParam(required = false) Integer year,
-            @RequestParam(required = false) Integer month,
+            @RequestParam Integer year,
+            @RequestParam Integer month,
             @RequestParam(required = false) String q,
             @RequestParam(required = false) String towerId,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size
+            @RequestParam(defaultValue = "1") int pageNumber,
+            @RequestParam(defaultValue = "20") int pageSize
     ) {
+        if (pageNumber < 1) {
+            throw new org.example.emeraldmanagementsystem.exception.BusinessException(400, "VALIDATION_ERROR");
+        }
         BillingPeriodPreviewResponse response = billingPeriodService.preview(
                 year,
                 month,
                 q,
                 towerId,
-                page,
-                size
+                pageNumber - 1,
+                pageSize
         );
         return ResponseEntity.ok(BaseResponse.ofSuccess(response, "Xem trước kỳ hóa đơn thành công"));
     }

@@ -1,9 +1,10 @@
 package org.example.emeraldmanagementsystem.dto.request;
 
-import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import org.example.emeraldmanagementsystem.common.enums.VoidReason;
 
 public record InvoiceVoidRequest(
-        @NotBlank String reason,
+        @NotNull VoidReason reason,
         String note
 ) {
 }

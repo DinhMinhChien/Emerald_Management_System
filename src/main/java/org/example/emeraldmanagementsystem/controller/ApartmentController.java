@@ -33,10 +33,15 @@ public class ApartmentController {
             @RequestParam(required = false) String towerId,
             @RequestParam(required = false) ApartmentStatus status,
             @RequestParam(required = false) Boolean hasHead,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size
+            @RequestParam(defaultValue = "1") int pageNumber,
+            @RequestParam(defaultValue = "20") int pageSize
     ) {
-        ApartmentListResponse response = apartmentService.getApartments(q, towerId, status, hasHead, page, size);
+        if (pageNumber < 1) {
+            throw new org.example.emeraldmanagementsystem.exception.BusinessException(400, "VALIDATION_ERROR");
+        }
+        ApartmentListResponse response = apartmentService.getApartments(
+                q, towerId, status, hasHead, pageNumber - 1, pageSize
+        );
         return ResponseEntity.ok(BaseResponse.ofSuccess(response, "Lấy danh sách căn hộ thành công"));
     }
 

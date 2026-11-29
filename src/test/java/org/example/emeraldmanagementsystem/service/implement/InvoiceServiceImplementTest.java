@@ -1,6 +1,7 @@
 package org.example.emeraldmanagementsystem.service.implement;
 
 import org.example.emeraldmanagementsystem.common.enums.InvoiceStatus;
+import org.example.emeraldmanagementsystem.common.enums.VoidReason;
 import org.example.emeraldmanagementsystem.common.enums.FeeType;
 import org.example.emeraldmanagementsystem.dto.response.InvoiceListResponse;
 import org.example.emeraldmanagementsystem.dto.response.InvoiceSummaryResponse;
@@ -372,7 +373,7 @@ class InvoiceServiceImplementTest {
 
         InvoiceDetailResponse response = invoiceService.voidInvoice(
                 "inv-1",
-                new InvoiceVoidRequest("WRONG_DATA", "Sai số xe máy")
+                new InvoiceVoidRequest(VoidReason.WRONG_DATA, "Sai số xe máy")
         );
 
         assertEquals(InvoiceStatus.VOID, response.status());
@@ -394,7 +395,7 @@ class InvoiceServiceImplementTest {
                 BusinessException.class,
                 () -> invoiceService.voidInvoice(
                         "inv-1",
-                        new InvoiceVoidRequest("OTHER", " ")
+                        new InvoiceVoidRequest(VoidReason.OTHER, " ")
                 )
         );
 
@@ -413,7 +414,7 @@ class InvoiceServiceImplementTest {
                 BusinessException.class,
                 () -> invoiceService.voidInvoice(
                         "inv-1",
-                        new InvoiceVoidRequest("WRONG_DATA", null)
+                        new InvoiceVoidRequest(VoidReason.WRONG_DATA, null)
                 )
         );
 

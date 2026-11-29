@@ -49,11 +49,14 @@ public class ResidentPortalController {
     @GetMapping("/incidents")
     public ResponseEntity<BaseResponse<ResidentIncidentListResponse>> getIncidents(
             @RequestParam(required = false) String status,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size
+            @RequestParam(defaultValue = "1") int pageNumber,
+            @RequestParam(defaultValue = "20") int pageSize
     ) {
+        if (pageNumber < 1) {
+            throw new org.example.emeraldmanagementsystem.exception.BusinessException(400, "VALIDATION_ERROR");
+        }
         ResidentIncidentListResponse response =
-                residentPortalService.getIncidents(status, page, size);
+                residentPortalService.getIncidents(status, pageNumber - 1, pageSize);
         return ResponseEntity.ok(
                 BaseResponse.ofSuccess(response, "Lấy danh sách sự cố cư dân thành công")
         );
@@ -95,10 +98,14 @@ public class ResidentPortalController {
 
     @GetMapping("/invoices")
     public ResponseEntity<BaseResponse<ResidentInvoiceListResponse>> getInvoices(
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size
+            @RequestParam(defaultValue = "1") int pageNumber,
+            @RequestParam(defaultValue = "20") int pageSize
     ) {
-        ResidentInvoiceListResponse response = residentPortalService.getInvoices(page, size);
+        if (pageNumber < 1) {
+            throw new org.example.emeraldmanagementsystem.exception.BusinessException(400, "VALIDATION_ERROR");
+        }
+        ResidentInvoiceListResponse response =
+                residentPortalService.getInvoices(pageNumber - 1, pageSize);
         return ResponseEntity.ok(
                 BaseResponse.ofSuccess(response, "Lấy danh sách hóa đơn cư dân thành công")
         );

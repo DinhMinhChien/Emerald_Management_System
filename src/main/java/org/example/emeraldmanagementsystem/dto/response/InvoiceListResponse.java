@@ -8,8 +8,8 @@ import java.util.List;
 public record InvoiceListResponse(
         List<InvoiceItem> items,
         long total,
-        int page,
-        int size
+        int pageNumber,
+        int pageSize
 ) {
     public record InvoiceItem(
             String id,

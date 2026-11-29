@@ -38,41 +38,52 @@ public class DashboardServiceImplement implements DashboardService {
     @Override
     @Transactional(readOnly = true)
     public DashboardResponse getDashboard() {
-        long totalApartments = apartmentRepository.countByDeletedFalse();
-        long occupiedApartments = apartmentRepository.countByDeletedFalseAndStatus(ApartmentStatus.OCCUPIED);
+        // 1. Thống kê tình trạng lấp đầy căn hộ
+        long totalApartments = apartmentRepository.countByDeletedFalse(); // Tổng số căn hộ đang hoạt động
+        long occupiedApartments = apartmentRepository.countByDeletedFalseAndStatus(ApartmentStatus.OCCUPIED); // Số căn hộ đang có người ở
+
+        // 2. Lấy kỳ thanh toán mới nhất và ngày hiện tại làm mốc so sánh
         BillingPeriod currentPeriod = billingPeriodRepository
                 .findFirstByDeletedFalseOrderByCreatedAtDesc()
                 .orElse(null);
         LocalDate today = LocalDate.now();
 
+        // Khởi tạo giá trị mặc định cho các chỉ số tài chính trong kỳ
         long collectedAmount = 0;
         long periodTotalAmount = 0;
         long overdueApartments = 0;
         long pendingInvoices = 0;
         long overdueInvoices = 0;
         DashboardResponse.Period period = null;
+
+        // 3. Nếu có kỳ thanh toán hiện tại, tính toán doanh thu và trạng thái hóa đơn
         if (currentPeriod != null) {
             period = new DashboardResponse.Period(
                     currentPeriod.getId(),
                     currentPeriod.getYear(),
                     currentPeriod.getMonth()
             );
+            // Tổng tiền các hóa đơn đã thanh toán (PAID)
             collectedAmount = amountOrZero(
                     invoiceRepository.sumAmountByPeriodAndStatus(currentPeriod.getId(), InvoiceStatus.PAID)
             );
+            // Tổng tiền toàn bộ hóa đơn hợp lệ trong kỳ (bỏ qua hóa đơn đã hủy - VOID)
             periodTotalAmount = amountOrZero(
                     invoiceRepository.sumAmountByPeriodExcludingStatus(currentPeriod.getId(), InvoiceStatus.VOID)
             );
+            // Số căn hộ đang có hóa đơn chưa thanh toán (PENDING) và đã quá hạn
             overdueApartments = invoiceRepository.countOverdueApartments(
                     currentPeriod.getId(),
                     InvoiceStatus.PENDING,
                     today
             );
+            // Số hóa đơn chưa thanh toán nhưng vẫn còn hạn (dueDate >= today)
             pendingInvoices = invoiceRepository.countByDeletedFalseAndPeriodIdAndStatusAndDueDateGreaterThanEqual(
                     currentPeriod.getId(),
                     InvoiceStatus.PENDING,
                     today
             );
+            // Số hóa đơn chưa thanh toán và đã quá hạn (dueDate < today)
             overdueInvoices = invoiceRepository.countByDeletedFalseAndPeriodIdAndStatusAndDueDateBefore(
                     currentPeriod.getId(),
                     InvoiceStatus.PENDING,
@@ -80,12 +91,16 @@ public class DashboardServiceImplement implements DashboardService {
             );
         }
 
-        long newIncidents = incidentRepository.countByDeletedFalseAndStatus(IncidentStatus.NEW);
-        long acknowledgedIncidents = incidentRepository.countByDeletedFalseAndStatus(IncidentStatus.ACKNOWLEDGED);
-        long inProgressIncidents = incidentRepository.countByDeletedFalseAndStatus(IncidentStatus.IN_PROGRESS);
+        // 4. Thống kê số lượng sự cố đang xử lý theo từng trạng thái
+        long newIncidents = incidentRepository.countByDeletedFalseAndStatus(IncidentStatus.NEW); // Mới báo cáo
+        long acknowledgedIncidents = incidentRepository.countByDeletedFalseAndStatus(IncidentStatus.ACKNOWLEDGED); // Đã tiếp nhận
+        long inProgressIncidents = incidentRepository.countByDeletedFalseAndStatus(IncidentStatus.IN_PROGRESS); // Đang xử lý
+
+        // Lấy danh sách 3 sự cố và 3 hóa đơn mới nhất
         List<Incident> latestIncidents = incidentRepository.findTop3ByDeletedFalseOrderByCreatedAtDesc();
         List<Invoice> recentInvoices = invoiceRepository.findTop3ByDeletedFalseOrderByCreatedAtDesc();
 
+        // 5. Gom nhóm apartmentId từ 2 danh sách trên để truy vấn DB một lần duy nhất (tránh lỗi N+1 query)
         Map<String, Apartment> apartmentsById = findApartmentsById(
                 latestIncidents.stream().map(Incident::getApartmentId)
                         .toList(),
@@ -93,26 +108,32 @@ public class DashboardServiceImplement implements DashboardService {
                         .toList()
         );
 
+        // 6. Đóng gói toàn bộ dữ liệu thống kê và trả về DTO
         return new DashboardResponse(
                 period,
+                // Tỷ lệ lấp đầy căn hộ
                 new DashboardResponse.Occupancy(
                         occupiedApartments,
                         totalApartments,
                         percentage(occupiedApartments, totalApartments)
                 ),
+                // Tiến độ thu tiền trong kỳ
                 new DashboardResponse.Collection(
                         collectedAmount,
                         periodTotalAmount,
                         percentage(collectedAmount, periodTotalAmount)
                 ),
                 overdueApartments,
+                // Tổng hợp số lượng sự cố chưa hoàn thành
                 new DashboardResponse.IncidentSummary(
                         newIncidents + acknowledgedIncidents + inProgressIncidents,
                         newIncidents,
                         acknowledgedIncidents,
                         inProgressIncidents
                 ),
+                // Các đầu việc cần ưu tiên xử lý
                 new DashboardResponse.Todo(pendingInvoices, overdueInvoices, newIncidents),
+                // Ánh xạ sang DTO hiển thị kèm thông tin căn hộ từ Map đã lấy ở bước 5
                 latestIncidents.stream()
                         .map(incident -> toLatestIncident(incident, apartmentsById))
                         .toList(),

@@ -88,8 +88,8 @@ class ResidentServiceImplementTest {
         ResidentListResponse response = residentService.getResidents(" Hoa ", "tower-1", false, 0, 20);
 
         assertEquals(410, response.total());
-        assertEquals(0, response.page());
-        assertEquals(20, response.size());
+        assertEquals(1, response.pageNumber());
+        assertEquals(20, response.pageSize());
         assertEquals(new ResidentListResponse.Apartment("apartment-1", "A-1205", "A", "Tòa A"),
                 response.items().getFirst().apartment());
         assertEquals("ACTIVE", response.items().getFirst().accountStatus());

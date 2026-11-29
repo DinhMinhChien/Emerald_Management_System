@@ -148,13 +148,13 @@ class ApartmentServiceImplementTest {
                 "tower-1",
                 ApartmentStatus.OCCUPIED,
                 true,
-                1,
+                0,
                 2
         );
 
         assertEquals(5, response.total());
-        assertEquals(1, response.page());
-        assertEquals(2, response.size());
+        assertEquals(1, response.pageNumber());
+        assertEquals(2, response.pageSize());
         ApartmentListResponse.ApartmentItem item = response.items().getFirst();
         assertEquals("A-1205", item.code());
         assertEquals(new ApartmentListResponse.Tower("tower-1", "A", "Tòa A"), item.tower());

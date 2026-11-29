@@ -1,11 +1,15 @@
 package org.example.emeraldmanagementsystem.service.implement;
 
 import org.example.emeraldmanagementsystem.common.enums.IncidentStatus;
+import org.example.emeraldmanagementsystem.common.enums.Gender;
+import org.example.emeraldmanagementsystem.common.enums.ResidencyRelation;
 import org.example.emeraldmanagementsystem.entity.Apartment;
 import org.example.emeraldmanagementsystem.entity.Incident;
 import org.example.emeraldmanagementsystem.entity.IncidentEvent;
+import org.example.emeraldmanagementsystem.entity.Resident;
 import org.example.emeraldmanagementsystem.entity.Residency;
 import org.example.emeraldmanagementsystem.entity.User;
+import org.example.emeraldmanagementsystem.dto.request.HouseholdMemberCreateRequest;
 import org.example.emeraldmanagementsystem.repository.ApartmentRepository;
 import org.example.emeraldmanagementsystem.repository.BillingPeriodRepository;
 import org.example.emeraldmanagementsystem.repository.IncidentAttachmentRepository;
@@ -34,6 +38,7 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -109,6 +114,55 @@ class ResidentPortalServiceImplementTest {
             assertNull(response.cancellation().reason());
             assertEquals("RESIDENT", response.cancellation().cancelledBy());
             assertNull(incident.getCancelReason());
+        }
+    }
+
+    @Test
+    void createsHouseholdMemberWithGenderAndNullableNationalId() {
+        User user = new User();
+        user.setUsername("resident-user");
+        user.setResidentId("resident-1");
+        when(userRepository.findUserByUsernameAndDeletedFalse("resident-user"))
+                .thenReturn(Optional.of(user));
+
+        Residency headResidency = new Residency();
+        headResidency.setApartmentId("apt-1");
+        when(residencyRepository.findByResidentIdAndEndDateIsNullAndDeletedFalse("resident-1"))
+                .thenReturn(Optional.of(headResidency));
+        when(apartmentRepository.findByIdAndDeletedFalse("apt-1"))
+                .thenReturn(Optional.of(new Apartment()));
+        when(residentRepository.saveAndFlush(org.mockito.ArgumentMatchers.any(Resident.class)))
+                .thenAnswer(invocation -> {
+                    Resident resident = invocation.getArgument(0);
+                    resident.setId("resident-new");
+                    return resident;
+                });
+        when(residencyRepository.saveAndFlush(org.mockito.ArgumentMatchers.any(Residency.class)))
+                .thenAnswer(invocation -> {
+                    Residency residency = invocation.getArgument(0);
+                    residency.setId("residency-new");
+                    return residency;
+                });
+
+        HouseholdMemberCreateRequest request = new HouseholdMemberCreateRequest(
+                "Nguyễn Minh Khôi",
+                ResidencyRelation.CHILD,
+                null,
+                Gender.MALE,
+                null,
+                null
+        );
+
+        try (MockedStatic<SecurityUtils> securityUtils = mockStatic(SecurityUtils.class)) {
+            securityUtils.when(SecurityUtils::getUsername).thenReturn("resident-user");
+
+            var response = residentPortalService.createHouseholdMember(request);
+
+            assertEquals("resident-new", response.residentId());
+            assertEquals("residency-new", response.residencyId());
+            verify(residentRepository).saveAndFlush(org.mockito.ArgumentMatchers.argThat(
+                    resident -> resident.getGender() == Gender.MALE && resident.getNationalId() == null
+            ));
         }
     }
 }

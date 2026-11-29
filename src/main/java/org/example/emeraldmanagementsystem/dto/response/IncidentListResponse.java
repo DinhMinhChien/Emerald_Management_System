@@ -10,8 +10,8 @@ import java.util.List;
 public record IncidentListResponse(
         List<IncidentItem> items,
         long total,
-        int page,
-        int size
+        int pageNumber,
+        int pageSize
 ) {
     public record IncidentItem(
             String id,

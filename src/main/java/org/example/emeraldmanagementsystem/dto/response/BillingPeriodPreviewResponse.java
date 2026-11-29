@@ -18,7 +18,7 @@ public record BillingPeriodPreviewResponse(
     public record Warning(String apartmentCode, String code, String message) {
     }
 
-    public record ApartmentPage(List<ApartmentItem> items, long total, int page, int size) {
+    public record ApartmentPage(List<ApartmentItem> items, long total, int pageNumber, int pageSize) {
     }
 
     public record ApartmentItem(

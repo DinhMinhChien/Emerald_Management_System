@@ -1,13 +1,13 @@
 # Emerald – Thiết kế API (url, request, response)
 
-Dựa trên mockup đã chốt 27/11/2026, emerald\_schema.sql và tài liệu Controller và endpoint. Không gồm login, logout, refresh token (AuthController đã làm). Cuối tài liệu có mục các điểm tôi suy ra hoặc đề xuất thêm để bạn duyệt.
+Dựa trên mockup đã chốt 27/11/2026, emerald\_schema.sql và tài liệu Controller và endpoint. Cuối tài liệu có mục các điểm tôi suy ra hoặc đề xuất thêm để bạn duyệt.
 
 ## 0. Quy ước chung
 
 - Base URL: `/api/v1`. Mọi request kèm `Authorization: Bearer <JWT>`. `/manager/**` yêu cầu role MANAGER, `/resident/**` yêu cầu role RESIDENT.
 - Request và response là JSON, mỗi field một dòng. Giá trị trong ví dụ chỉ để minh họa kiểu dữ liệu (id thật là chuỗi UUID). Field nào không bắt buộc, có thể null hoặc có giới hạn độ dài được ghi ở mục Quy tắc ngay dưới ví dụ.
 - Tên field camelCase. Tiền là số nguyên VND. Ngày `yyyy-MM-dd`, ngày giờ ISO-8601.
-- Danh sách phân trang: query `page` (bắt đầu từ 0, mặc định 0), `size` (mặc định 20, tối đa 100). Response luôn có dạng `items`, `total`, `page`, `size`. Tìm kiếm dùng `q`.
+- Danh sách phân trang: FE truyền `pageNumber` (bắt đầu từ 1, mặc định 1) và `pageSize` (mặc định 20, tối đa 100). Backend tự chuyển `pageNumber - 1` sang chỉ số trang nội bộ. Response luôn có dạng `items`, `total`, `pageNumber`, `pageSize`. Tìm kiếm dùng `q`.
 - Người thực hiện (created\_by, updated\_by, received\_by) lấy từ JWT, không nhận từ body. Nhóm `/resident/**` lấy căn hộ từ JWT, không nhận apartmentId.
 - Thành công: GET 200, POST tạo mới 201, POST hành động 200 kèm đối tượng sau khi cập nhật, không có nội dung thì 204. Không có DELETE (xóa mềm).
 - Mọi lỗi có dạng dưới đây. Mã HTTP: 400 sai định dạng (VALIDATION\_ERROR), 401 chưa đăng nhập, 403 sai role, 404 không thấy, 409 trùng hoặc sai trạng thái, 422 vi phạm quy tắc nghiệp vụ. Danh sách mã lỗi ở mục 12.
@@ -51,6 +51,103 @@ Dựa trên mockup đã chốt 27/11/2026, emerald\_schema.sql và tài liệu C
 - Khi chủ hộ chuyển đi (move-out), service khóa tài khoản của chủ hộ cũ (status LOCKED, khóa luôn trên Keycloak). Chủ hộ mới được cấp tài khoản trong cùng giao dịch.
 - Tài khoản mà không còn cư trú đang hoạt động gọi `/resident/**` nhận 403 NO\_ACTIVE\_RESIDENCY.
 - `accountStatus` trong danh sách cư dân là NONE với mọi thành viên.
+
+## AuthController
+
+### POST /api/v1/auth/login
+
+Màn hình: **Đăng nhập**. Endpoint công khai, không cần `Authorization`.
+
+Request body:
+
+```json
+{
+  "username": "resident",
+  "password": "Tam@12345"
+}
+```
+
+Response 200:
+
+```json
+{
+  "access_token": "eyJhbGciOi...",
+  "expires_in": 300,
+  "refresh_expires_in": 1800,
+  "refresh_token": "eyJhbGciOi...",
+  "token_type": "Bearer",
+  "scope": "openid profile email",
+  "session_state": "e9e6f3db-..."
+}
+```
+
+Quy tắc:
+
+- `username` và `password` bắt buộc.
+- Backend kiểm tra tài khoản trong `users`; tài khoản `LOCKED` không được đăng nhập.
+- Response là map token trả trực tiếp từ Keycloak; tên và số lượng field có thể phụ thuộc cấu hình Keycloak.
+- Sau đăng nhập thành công, client lưu `access_token` để gửi `Authorization: Bearer <access_token>` và lưu `refresh_token` để làm mới phiên.
+- Sau khi Keycloak xác thực thành công, backend cập nhật `users.last_login_at` bằng thời điểm đăng nhập hiện tại.
+- Lỗi: 400 username/password sai định dạng; 401 username/password không hợp lệ, tài khoản không tồn tại hoặc tài khoản bị khóa. Response xác thực không trả thông tin chi tiết hay URL của identity provider.
+
+### POST /api/v1/auth/refresh
+
+Dùng khi `access_token` hết hạn để cấp token mới. Endpoint công khai, không cần `Authorization`.
+
+Request body:
+
+```json
+{
+  "refreshToken": "eyJhbGciOi..."
+}
+```
+
+Response 200:
+
+```json
+{
+  "access_token": "eyJhbGciOi...",
+  "expires_in": 300,
+  "refresh_expires_in": 1800,
+  "refresh_token": "eyJhbGciOi...",
+  "token_type": "Bearer",
+  "scope": "openid profile email",
+  "session_state": "e9e6f3db-..."
+}
+```
+
+Quy tắc:
+
+- `refreshToken` bắt buộc.
+- Backend gửi `refresh_token` sang Keycloak bằng grant type `refresh_token`.
+- Response là map token trả trực tiếp từ Keycloak.
+- Lỗi: 401 refresh token hết hạn hoặc không hợp lệ; 502 khi không gọi được dịch vụ xác thực.
+
+### POST /api/v1/auth/logout
+
+Thu hồi phiên đăng nhập trên Keycloak bằng refresh token.
+
+Request body:
+
+```json
+{
+  "refreshToken": "eyJhbGciOi..."
+}
+```
+
+Response 200: chuỗi plain text.
+
+```text
+Đăng xuất thành công!
+```
+
+Quy tắc:
+
+- `refreshToken` bắt buộc.
+- Nếu refresh token đã hết hạn hoặc session đã đóng, Keycloak có thể trả 400 và backend vẫn coi như đăng xuất thành công.
+- Lỗi: 400 thiếu refresh token; 502 khi không gọi được dịch vụ xác thực.
+
+Ghi chú: `AuthController` hiện trả dữ liệu thô của Keycloak và chuỗi text, không bọc `BaseResponse`; các endpoint `/me`, `/manager/**`, `/resident/**` dùng quy ước chung ở mục 0.
 
 ## 3. Endpoint dùng chung
 
@@ -180,7 +277,7 @@ Quy tắc:
 
 ### 5.1 GET /manager/apartments
 
-Query: `q` (mã căn, tên chủ hộ), `towerId`, `status`, `hasHead` (true hoặc false, dùng cho ô Căn hộ chưa có chủ hộ khi thêm chủ hộ), `page`, `size`.
+Query: `q` (mã căn, tên chủ hộ), `towerId`, `status`, `hasHead` (true hoặc false, dùng cho ô Căn hộ chưa có chủ hộ khi thêm chủ hộ), `pageNumber`, `pageSize`.
 
 Response 200:
 
@@ -208,8 +305,8 @@ Response 200:
     }
   ],
   "total": 200,
-  "page": 0,
-  "size": 20
+  "pageNumber": 1,
+  "pageSize": 20
 }
 ```
 
@@ -377,7 +474,7 @@ Tab Hóa đơn và tab Sự cố của căn hộ dùng lại `GET /manager/invoi
 
 ### 6.1 GET /manager/residents
 
-Query: `q` (họ tên, số điện thoại), `towerId`, `residing` (mặc định true, chỉ lấy người đang cư trú; false để gồm cả người đã chuyển đi), `page`, `size`.
+Query: `q` (họ tên, số điện thoại), `towerId`, `residing` (mặc định true, chỉ lấy người đang cư trú; false để gồm cả người đã chuyển đi), `pageNumber`, `pageSize`.
 
 Response 200:
 
@@ -400,8 +497,8 @@ Response 200:
     }
   ],
   "total": 410,
-  "page": 0,
-  "size": 20
+  "pageNumber": 1,
+  "pageSize": 20
 }
 ```
 
@@ -738,7 +835,7 @@ Quy tắc: `defaultMonth` là tháng kế sau kỳ gần nhất đã phát hành
 
 ### 8.2 GET /manager/billing-periods/preview?year=&month=
 
-Xem trước trước khi phát hành, không ghi dữ liệu. Query thêm: `q` (mã căn), `towerId`, `page`, `size`. Các số tổng là của toàn kỳ, không phụ thuộc bộ lọc hay trang.
+Xem trước trước khi phát hành, không ghi dữ liệu. `year` và `month` là query bắt buộc. Query thêm: `q` (mã căn), `towerId`, `pageNumber`, `pageSize`. Các số tổng là của toàn kỳ, không phụ thuộc bộ lọc hay trang.
 
 Response 200:
 
@@ -793,8 +890,8 @@ Response 200:
       }
     ],
     "total": 172,
-    "page": 0,
-    "size": 20
+    "pageNumber": 1,
+    "pageSize": 20
   }
 }
 ```
@@ -899,7 +996,7 @@ Dùng chung dạng `InvoiceDetail` (mục 9.3) cho mọi response trả về m�
 
 Màn hình: **Hóa đơn – Danh sách** (bảng, ô lọc tháng, tòa, trạng thái, ô tìm kiếm). **Căn hộ – Hóa đơn** (tab hóa đơn của căn, gọi kèm `apartmentId`).
 
-Query: `periodId` hoặc `year` + `month`, `towerId`, `apartmentId`, `status` (PENDING | PAID | VOID | OVERDUE), `q` (mã căn, tên chủ hộ), `page`, `size`. Đọc từ view `v_invoices`.
+Query: `periodId` hoặc `year` + `month`, `towerId`, `apartmentId`, `status` (PENDING | PAID | VOID | OVERDUE), `q` (mã căn, tên chủ hộ), `pageNumber`, `pageSize`. Đọc từ view `v_invoices`.
 
 Response 200:
 
@@ -927,8 +1024,8 @@ Response 200:
     }
   ],
   "total": 190,
-  "page": 0,
-  "size": 20
+  "pageNumber": 1,
+  "pageSize": 20
 }
 ```
 
@@ -1095,7 +1192,7 @@ Dùng chung dạng `IncidentDetail` (mục 10.3) cho mọi response trả về m
 
 Màn hình: **Sự cố – Danh sách**. **Căn hộ – Sự cố** (tab sự cố của căn, gọi kèm `apartmentId`).
 
-Query: `q` (tiêu đề, khu vực, tên người báo), `towerId`, `status` (NEW | ACKNOWLEDGED | IN\_PROGRESS | CLOSED | CANCELLED), `apartmentId`, `page`, `size`. Sắp xếp `createdAt` giảm dần.
+Query: `q` (tiêu đề, khu vực, tên người báo), `towerId`, `status` (NEW | ACKNOWLEDGED | IN\_PROGRESS | CLOSED | CANCELLED), `apartmentId`, `pageNumber`, `pageSize`. Sắp xếp `createdAt` giảm dần.
 
 Response 200:
 
@@ -1121,8 +1218,8 @@ Response 200:
     }
   ],
   "total": 15,
-  "page": 0,
-  "size": 20
+  "pageNumber": 1,
+  "pageSize": 20
 }
 ```
 
@@ -1452,6 +1549,7 @@ Request body:
   "fullName": "Nguyễn Minh Khôi",
   "relation": "CHILD",
   "birthDate": "2015-06-01",
+  "gender": "MALE",
   "phone": null,
   "nationalId": null
 }
@@ -1471,7 +1569,7 @@ Response 201:
 
 Quy tắc:
 
-- Bắt buộc `fullName`, `relation` (SPOUSE | CHILD | PARENT | SIBLING | OTHER). Còn lại không bắt buộc.
+- Bắt buộc `fullName`, `relation` (SPOUSE | CHILD | PARENT | SIBLING | OTHER). `gender` (MALE | FEMALE | OTHER) và `nationalId` có thể null hoặc bỏ qua; các trường còn lại cũng không bắt buộc.
 - Có hiệu lực ngay, không cần BQL duyệt. Tạo hồ sơ cư dân và cư trú MEMBER với `startDate` là hôm nay, không tạo tài khoản.
 - Lỗi: 400 VALIDATION\_ERROR, 403 NO\_ACTIVE\_RESIDENCY, 409 RESIDENT\_ALREADY\_RESIDING (CCCD trùng với người đang cư trú ở căn khác).
 
@@ -1479,7 +1577,7 @@ Quy tắc:
 
 Màn hình: **Cư dân – Hóa đơn** (thẻ Cần thanh toán và bảng hóa đơn).
 
-Query: `page`, `size`. Không có hóa đơn VOID. Sắp xếp kỳ giảm dần.
+Query: `pageNumber`, `pageSize`. Không có hóa đơn VOID. Sắp xếp kỳ giảm dần.
 
 Response 200:
 
@@ -1505,8 +1603,8 @@ Response 200:
     }
   ],
   "total": 12,
-  "page": 0,
-  "size": 20
+  "pageNumber": 1,
+  "pageSize": 20
 }
 ```
 
@@ -1524,7 +1622,7 @@ Lỗi: 404 INVOICE\_NOT\_FOUND (không thuộc căn mình hoặc đã VOID).
 
 Màn hình: **Cư dân – Yêu cầu sự cố (sau khi gửi)** (danh sách và thông báo "Đã gửi yêu cầu" hiện sau khi gửi xong).
 
-Query: `status` (không bắt buộc), `page`, `size`. Sắp xếp `createdAt` giảm dần.
+Query: `status` (không bắt buộc), `pageNumber`, `pageSize`. Sắp xếp `createdAt` giảm dần.
 
 Response 200:
 
@@ -1541,8 +1639,8 @@ Response 200:
     }
   ],
   "total": 5,
-  "page": 0,
-  "size": 20
+  "pageNumber": 1,
+  "pageSize": 20
 }
 ```
 
@@ -1665,7 +1763,9 @@ Quy tắc: chỉ khi NEW và thuộc căn của mình. Lỗi: 404 INCIDENT\_NOT\
 
 | Màn hình (mockup) | Endpoint |
 |---|---|
-| Đăng nhập | Không thuộc tài liệu này (AuthController, Keycloak) |
+| Đăng nhập | `POST /api/v1/auth/login` |
+| Làm mới phiên | `POST /api/v1/auth/refresh` |
+| Đăng xuất | `POST /api/v1/auth/logout` |
 | Đổi mật khẩu lần đầu | `GET /me`, `POST /me/change-password` |
 | Tổng quan | `GET /manager/dashboard` |
 | Căn hộ – Danh sách | `GET /towers`, `GET /manager/apartments` |

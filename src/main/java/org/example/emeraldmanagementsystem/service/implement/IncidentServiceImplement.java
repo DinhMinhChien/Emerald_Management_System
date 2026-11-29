@@ -129,7 +129,7 @@ public class IncidentServiceImplement implements IncidentService {
                         towersById
                 ))
                 .toList();
-        return new IncidentListResponse(items, incidentPage.getTotalElements(), page, size);
+        return new IncidentListResponse(items, incidentPage.getTotalElements(), page + 1, size);
     }
 
     @Override

@@ -120,7 +120,7 @@ public class ApartmentServiceImplement implements ApartmentService {
         List<ApartmentListResponse.ApartmentItem> items = apartments.stream()
                 .map(apartment -> toApartmentItem(apartment, headsByApartmentId, debtsByApartmentId, towersById))
                 .toList();
-        return new ApartmentListResponse(items, apartmentPage.getTotalElements(), page, size);
+        return new ApartmentListResponse(items, apartmentPage.getTotalElements(), page + 1, size);
     }
 
     @Override

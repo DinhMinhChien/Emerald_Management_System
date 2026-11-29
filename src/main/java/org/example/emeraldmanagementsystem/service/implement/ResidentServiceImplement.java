@@ -34,6 +34,7 @@ import org.example.emeraldmanagementsystem.service.ResidentService;
 import org.keycloak.admin.client.Keycloak;
 import org.keycloak.admin.client.resource.UsersResource;
 import org.keycloak.representations.idm.CredentialRepresentation;
+import org.keycloak.representations.idm.ClientRepresentation;
 import org.keycloak.representations.idm.RoleRepresentation;
 import org.keycloak.representations.idm.UserRepresentation;
 import org.springframework.beans.factory.annotation.Value;
@@ -77,6 +78,9 @@ public class ResidentServiceImplement implements ResidentService {
 
     @Value("${keycloak.realm}")
     private String realm;
+
+    @Value("${keycloak.resource}")
+    private String clientId;
 
     @Override
     @Transactional(readOnly = true)
@@ -134,7 +138,7 @@ public class ResidentServiceImplement implements ResidentService {
                                 : accountStatuses.getOrDefault(resident.getId(), "NONE")
                 ))
                 .toList();
-        return new ResidentListResponse(items, residentPage.getTotalElements(), page, size);
+        return new ResidentListResponse(items, residentPage.getTotalElements(), page + 1, size);
     }
 
     @Override
@@ -612,11 +616,19 @@ public class ResidentServiceImplement implements ResidentService {
         }
 
         try {
+            List<ClientRepresentation> clients =
+                    keycloak.realm(realm).clients().findByClientId(clientId);
+            if (clients == null || clients.isEmpty()) {
+                throw new BusinessException(502, "IDENTITY_PROVIDER_ERROR");
+            }
+            String clientUuid = clients.getFirst().getId();
             RoleRepresentation residentRole = keycloak.realm(realm)
+                    .clients()
+                    .get(clientUuid)
                     .roles()
                     .get("RESIDENT")
                     .toRepresentation();
-            users.get(keycloakUserId).roles().realmLevel().add(List.of(residentRole));
+            users.get(keycloakUserId).roles().clientLevel(clientUuid).add(List.of(residentRole));
         } catch (WebApplicationException | ProcessingException exception) {
             deleteKeycloakUser(users, keycloakUserId);
             log.error("Identity provider error while assigning resident role", exception);

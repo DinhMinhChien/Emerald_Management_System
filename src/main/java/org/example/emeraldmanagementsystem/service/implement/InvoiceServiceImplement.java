@@ -127,7 +127,7 @@ public class InvoiceServiceImplement implements InvoiceService {
         return new InvoiceListResponse(
                 items,
                 invoicePage.getTotalElements(),
-                page,
+                page + 1,
                 size
         );
     }
@@ -465,16 +465,11 @@ public class InvoiceServiceImplement implements InvoiceService {
         if (invoice.getStatus() != InvoiceStatus.PENDING) {
             throw new BusinessException(409, "INVOICE_NOT_PENDING");
         }
-        if (request == null || request.reason() == null || request.reason().isBlank()) {
+        if (request == null || request.reason() == null) {
             throw new BusinessException(422, "VOID_NOTE_REQUIRED");
         }
 
-        VoidReason reason;
-        try {
-            reason = VoidReason.valueOf(request.reason().trim().toUpperCase(Locale.ROOT));
-        } catch (IllegalArgumentException exception) {
-            throw new BusinessException(400, "VALIDATION_ERROR");
-        }
+        VoidReason reason = request.reason();
         if (reason == VoidReason.OTHER
                 && (request.note() == null || request.note().isBlank())) {
             throw new BusinessException(422, "VOID_NOTE_REQUIRED");

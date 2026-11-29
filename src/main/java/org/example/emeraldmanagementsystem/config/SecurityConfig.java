@@ -45,13 +45,21 @@ public class SecurityConfig {
     public JwtAuthenticationConverter jwtAuthenticationConverter() {
         JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
         converter.setJwtGrantedAuthoritiesConverter(jwt -> {
-            Map<String, Object> realmAccess = jwt.getClaimAsMap("realm_access");
-            if (realmAccess == null || realmAccess.isEmpty()) {
+            // 1. Lấy object resource_access thay vì realm_access
+            Map<String, Object> resourceAccess = jwt.getClaimAsMap("resource_access");
+            if (resourceAccess == null || resourceAccess.isEmpty()) {
                 return Collections.emptyList();
             }
 
-            Object rolesObj = realmAccess.get("roles");
-            if (!(rolesObj instanceof List<?> roles)) {
+            // 2. Lấy client "auth-user" bên trong resource_access
+            Object authUserObj = resourceAccess.get("auth-user");
+            if (!(authUserObj instanceof Map<?, ?> authUser)) {
+                return Collections.emptyList();
+            }
+
+            // 3. Lấy danh sách roles bên trong "auth-user"
+            Object rolesObj = authUser.get("roles");
+            if (!(rolesObj instanceof Collection<?> roles)) {
                 return Collections.emptyList();
             }
 

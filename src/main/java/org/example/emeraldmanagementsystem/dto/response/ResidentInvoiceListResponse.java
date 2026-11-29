@@ -9,8 +9,8 @@ public record ResidentInvoiceListResponse(
         Outstanding outstanding,
         List<InvoiceItem> items,
         long total,
-        int page,
-        int size
+        int pageNumber,
+        int pageSize
 ) {
     public record Outstanding(
             long invoiceCount,

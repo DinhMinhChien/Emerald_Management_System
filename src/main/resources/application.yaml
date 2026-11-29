@@ -1,12 +1,14 @@
 spring:
   application:
     name: emerald-management-system
+  jackson:
+    default-property-inclusion: always
   security:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: http://localhost:9999/realms/EMERALD-AUTHENTICATION
-          jwk-set-uri: http://localhost:9999/realms/EMERALD-AUTHENTICATION/protocol/openid-connect/certs
+          issuer-uri: http://localhost:9998/realms/EMERALD-AUTHENTICATION
+          jwk-set-uri: http://localhost:9998/realms/EMERALD-AUTHENTICATION/protocol/openid-connect/certs
   datasource:
     username: ${MYSQL_USERNAME:root}
     password: ${MYSQL_ROOT_PASSWORD:Dinhminhchien@123}

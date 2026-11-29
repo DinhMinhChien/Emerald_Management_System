@@ -1,5 +1,6 @@
 package org.example.emeraldmanagementsystem.dto.response;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import org.example.emeraldmanagementsystem.common.enums.ApartmentStatus;
 
 import java.math.BigDecimal;
@@ -8,8 +9,8 @@ import java.util.List;
 public record ApartmentListResponse(
         List<ApartmentItem> items,
         long total,
-        int page,
-        int size
+        int pageNumber,
+        int pageSize
 ) {
     public record ApartmentItem(
             String id,

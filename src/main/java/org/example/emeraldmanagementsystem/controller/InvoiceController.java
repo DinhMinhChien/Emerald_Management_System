@@ -130,9 +130,12 @@ public class InvoiceController {
             @RequestParam(required = false) String apartmentId,
             @RequestParam(required = false) String status,
             @RequestParam(required = false) String q,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size
+            @RequestParam(defaultValue = "1") int pageNumber,
+            @RequestParam(defaultValue = "20") int pageSize
     ) {
+        if (pageNumber < 1) {
+            throw new org.example.emeraldmanagementsystem.exception.BusinessException(400, "VALIDATION_ERROR");
+        }
         InvoiceListResponse response = invoiceService.getInvoices(
                 periodId,
                 year,
@@ -141,8 +144,8 @@ public class InvoiceController {
                 apartmentId,
                 status,
                 q,
-                page,
-                size
+                pageNumber - 1,
+                pageSize
         );
         return ResponseEntity.ok(
                 BaseResponse.ofSuccess(response, "Lấy danh sách hóa đơn thành công")

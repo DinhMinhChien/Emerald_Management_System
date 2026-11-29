@@ -223,7 +223,7 @@ public class BillingPeriodServiceImplement implements BillingPeriodService {
                 new BillingPeriodPreviewResponse.ApartmentPage(
                         filteredItems.subList(start, end),
                         filteredItems.size(),
-                        page,
+                        page + 1,
                         size
                 )
         );
