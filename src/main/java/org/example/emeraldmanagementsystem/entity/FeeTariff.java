@@ -5,7 +5,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.example.emeraldmanagementsystem.common.FeeType;
+import org.example.emeraldmanagementsystem.common.enums.FeeType;
 import org.hibernate.annotations.UuidGenerator;
 
 import java.math.BigDecimal;
@@ -37,7 +37,7 @@ public class FeeTariff extends BaseEntity{
     private BigDecimal maxAreaM2 ;
 
     @Column(name = "amount")
-    private long amount ;
+    private Long amount ;
 
     @Column(name = "effective_from")
     private LocalDate effectiveFrom ;

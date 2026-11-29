@@ -33,11 +33,19 @@ public class BaseResponse<T> {
         return response;
     }
 
+    public static <T> BaseResponse<T> ofCreated(T data, String message) {
+        BaseResponse<T> response = new BaseResponse<>();
+        response.data = data;
+        response.meta.code = HttpStatus.CREATED.value();
+        response.meta.message = message;
+        return response;
+    }
+
     public static <T> BaseResponse<List<T>> ofSuccess(Page<T> page) {
         BaseResponse<List<T>> response = new BaseResponse<>();
         response.data = page.getContent();
-        response.meta.page = page.getNumber() + 1;
-        response.meta.size = page.getSize();
+        response.meta.pageNumber = page.getNumber() + 1;
+        response.meta.pageSize = page.getSize();
         response.meta.total = page.getTotalElements();
         response.meta.code = HttpStatus.OK.value();
         return response;
@@ -69,8 +77,8 @@ public class BaseResponse<T> {
     @JsonInclude(JsonInclude.Include.NON_EMPTY)
     public static class Metadata {
         private int code;
-        private Integer page;
-        private Integer size;
+        private Integer pageNumber;
+        private Integer pageSize;
         private Long total;
         private List<FieldViolation> errors;
         private String message;

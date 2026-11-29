@@ -5,7 +5,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.example.emeraldmanagementsystem.common.FeeType;
+import org.example.emeraldmanagementsystem.common.enums.FeeType;
 import org.hibernate.annotations.UuidGenerator;
 
 @Entity
@@ -37,8 +37,8 @@ public class InvoiceItem extends BaseEntity {
     private int quantity ;
 
     @Column(name = "unit_amount")
-    private long unitAmount ;
+    private Long unitAmount ;
 
     @Column(name = "amount")
-    private long amount ;
+    private Long amount ;
 }
