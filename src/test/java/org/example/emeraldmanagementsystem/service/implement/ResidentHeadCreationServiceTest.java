@@ -113,7 +113,7 @@ class ResidentHeadCreationServiceTest {
         assertEquals("Nguyễn Văn An", keycloakUser.getFirstName());
         assertEquals(true, keycloakUser.isEnabled());
         assertEquals("Tam@12345", keycloakUser.getCredentials().getFirst().getValue());
-        assertEquals(true, keycloakUser.getCredentials().getFirst().isTemporary());
+        assertEquals(false, keycloakUser.getCredentials().getFirst().isTemporary());
         verify(userRepository).saveAndFlush(any(User.class));
     }
 

@@ -5,6 +5,7 @@ import org.example.emeraldmanagementsystem.dto.response.InvoiceSummaryResponse;
 import org.example.emeraldmanagementsystem.dto.response.InvoiceDetailResponse;
 import org.example.emeraldmanagementsystem.dto.request.InvoicePayRequest;
 import org.example.emeraldmanagementsystem.dto.request.InvoiceVoidRequest;
+import org.example.emeraldmanagementsystem.dto.response.MonthlyInvoiceSummaryResponse;
 
 public interface InvoiceService {
     InvoiceListResponse getInvoices(
@@ -25,6 +26,8 @@ public interface InvoiceService {
             Integer month,
             String towerId
     );
+
+    MonthlyInvoiceSummaryResponse getMonthlySummary(Integer year);
 
     InvoiceDetailResponse getInvoiceDetails(String invoiceId);
 

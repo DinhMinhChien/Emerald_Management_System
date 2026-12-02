@@ -193,6 +193,33 @@ public interface InvoiceRepository extends JpaRepository<Invoice, String> {
     );
 
     @Query("""
+            select period.month as periodMonth,
+                   coalesce(sum(case when invoice.status <> org.example.emeraldmanagementsystem.common.enums.InvoiceStatus.VOID
+                                     then 1 else 0 end), 0) as total,
+                   coalesce(sum(case when invoice.status = org.example.emeraldmanagementsystem.common.enums.InvoiceStatus.PAID
+                                     then 1 else 0 end), 0) as paid,
+                   coalesce(sum(case when invoice.status = org.example.emeraldmanagementsystem.common.enums.InvoiceStatus.PENDING
+                                          and (invoice.dueDate is null or invoice.dueDate >= :today)
+                                     then 1 else 0 end), 0) as pending,
+                   coalesce(sum(case when invoice.status = org.example.emeraldmanagementsystem.common.enums.InvoiceStatus.PENDING
+                                          and invoice.dueDate < :today
+                                     then 1 else 0 end), 0) as overdue
+            from Invoice invoice
+            join BillingPeriod period on period.id = invoice.periodId
+            join Apartment apartment on apartment.id = invoice.apartmentId
+            where invoice.deleted = false
+              and period.deleted = false
+              and apartment.deleted = false
+              and period.year = :year
+            group by period.month
+            order by period.month
+            """)
+    List<MonthlyInvoiceSummaryProjection> getMonthlyInvoiceSummaries(
+            @Param("year") int year,
+            @Param("today") LocalDate today
+    );
+
+    @Query("""
             select sum(invoice.totalAmount)
             from Invoice invoice
             where invoice.deleted = false
@@ -274,7 +301,7 @@ public interface InvoiceRepository extends JpaRepository<Invoice, String> {
             @Param("today") LocalDate today
     );
 
-    List<Invoice> findTop3ByDeletedFalseOrderByCreatedAtDesc();
+    List<Invoice> findTop6ByDeletedFalseOrderByCreatedAtDesc();
 
     interface ApartmentDebtProjection {
         String getApartmentId();
@@ -310,5 +337,13 @@ public interface InvoiceRepository extends JpaRepository<Invoice, String> {
         Long getPending();
         Long getOverdue();
         Long getVoidCount();
+    }
+
+    interface MonthlyInvoiceSummaryProjection {
+        Integer getPeriodMonth();
+        Long getTotal();
+        Long getPaid();
+        Long getPending();
+        Long getOverdue();
     }
 }

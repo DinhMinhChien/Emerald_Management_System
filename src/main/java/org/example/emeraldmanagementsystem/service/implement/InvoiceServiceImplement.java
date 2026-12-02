@@ -8,6 +8,7 @@ import org.example.emeraldmanagementsystem.dto.request.InvoiceVoidRequest;
 import org.example.emeraldmanagementsystem.dto.response.InvoiceListResponse;
 import org.example.emeraldmanagementsystem.dto.response.InvoiceSummaryResponse;
 import org.example.emeraldmanagementsystem.dto.response.InvoiceDetailResponse;
+import org.example.emeraldmanagementsystem.dto.response.MonthlyInvoiceSummaryResponse;
 import org.example.emeraldmanagementsystem.entity.Apartment;
 import org.example.emeraldmanagementsystem.entity.BillingPeriod;
 import org.example.emeraldmanagementsystem.entity.Invoice;
@@ -41,6 +42,10 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
+import java.time.Year;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -168,6 +173,44 @@ public class InvoiceServiceImplement implements InvoiceService {
         long voidCount = projection.getVoidCount() == null ? 0 : projection.getVoidCount();
         long total = paid + pending + overdue;
         return new InvoiceSummaryResponse(total, paid, pending, overdue, voidCount);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public MonthlyInvoiceSummaryResponse getMonthlySummary(Integer year) {
+        int summaryYear = year == null ? Year.now(BUSINESS_ZONE).getValue() : year;
+        if (summaryYear < 1 || summaryYear > 9999) {
+            throw new BusinessException(400, "VALIDATION_ERROR");
+        }
+
+        ArrayList<MonthlyInvoiceSummaryResponse.Month> months = new ArrayList<>(12);
+        for (int month = 1; month <= 12; month++) {
+            months.add(new MonthlyInvoiceSummaryResponse.Month(month, 0, 0, 0, 0, 0.0));
+        }
+
+        for (InvoiceRepository.MonthlyInvoiceSummaryProjection projection
+                : invoiceRepository.getMonthlyInvoiceSummaries(
+                        summaryYear,
+                        LocalDate.now(BUSINESS_ZONE)
+                )) {
+            long total = projection.getTotal() == null ? 0 : projection.getTotal();
+            long paid = projection.getPaid() == null ? 0 : projection.getPaid();
+            long pending = projection.getPending() == null ? 0 : projection.getPending();
+            long overdue = projection.getOverdue() == null ? 0 : projection.getOverdue();
+            int month = projection.getPeriodMonth();
+            months.set(
+                    month - 1,
+                    new MonthlyInvoiceSummaryResponse.Month(
+                            month,
+                            total,
+                            paid,
+                            pending,
+                            overdue,
+                            percentage(paid, total)
+                    )
+            );
+        }
+        return new MonthlyInvoiceSummaryResponse(summaryYear, List.copyOf(months));
     }
 
     @Override
@@ -582,6 +625,18 @@ public class InvoiceServiceImplement implements InvoiceService {
             return "unknown";
         }
         return value.replaceAll("[^A-Za-z0-9_-]", "-");
+    }
+
+    private double percentage(long numerator, long denominator) {
+        if (denominator <= 0) {
+            return 0.0;
+        }
+        return BigDecimal.valueOf(numerator)
+                .multiply(BigDecimal.valueOf(100))
+                .divide(BigDecimal.valueOf(denominator), 1, RoundingMode.HALF_UP)
+                .max(BigDecimal.ZERO)
+                .min(BigDecimal.valueOf(100))
+                .doubleValue();
     }
 
     private String formatMoney(Long amount) {

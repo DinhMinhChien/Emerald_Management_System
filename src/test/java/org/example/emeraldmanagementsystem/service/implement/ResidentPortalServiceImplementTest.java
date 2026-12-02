@@ -3,13 +3,14 @@ package org.example.emeraldmanagementsystem.service.implement;
 import org.example.emeraldmanagementsystem.common.enums.IncidentStatus;
 import org.example.emeraldmanagementsystem.common.enums.Gender;
 import org.example.emeraldmanagementsystem.common.enums.ResidencyRelation;
+import org.example.emeraldmanagementsystem.dto.request.HouseholdMemberCreateRequest;
 import org.example.emeraldmanagementsystem.entity.Apartment;
 import org.example.emeraldmanagementsystem.entity.Incident;
 import org.example.emeraldmanagementsystem.entity.IncidentEvent;
+import org.example.emeraldmanagementsystem.entity.Invoice;
 import org.example.emeraldmanagementsystem.entity.Resident;
 import org.example.emeraldmanagementsystem.entity.Residency;
 import org.example.emeraldmanagementsystem.entity.User;
-import org.example.emeraldmanagementsystem.dto.request.HouseholdMemberCreateRequest;
 import org.example.emeraldmanagementsystem.repository.ApartmentRepository;
 import org.example.emeraldmanagementsystem.repository.BillingPeriodRepository;
 import org.example.emeraldmanagementsystem.repository.IncidentAttachmentRepository;
@@ -27,16 +28,19 @@ import org.example.emeraldmanagementsystem.service.MinioStorageService;
 import org.example.emeraldmanagementsystem.utils.SecurityUtils;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Pageable;
 
 import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -73,6 +77,42 @@ class ResidentPortalServiceImplementTest {
     private MinioStorageService minioStorageService;
     @InjectMocks
     private ResidentPortalServiceImplement residentPortalService;
+
+    @Test
+    void residentHomeRequestsSixRecentInvoices() {
+        User user = new User();
+        user.setUsername("resident-user");
+        user.setResidentId("resident-1");
+        when(userRepository.findUserByUsernameAndDeletedFalse("resident-user"))
+                .thenReturn(Optional.of(user));
+
+        Residency residency = new Residency();
+        residency.setApartmentId("apt-1");
+        when(residencyRepository.findByResidentIdAndEndDateIsNullAndDeletedFalse("resident-1"))
+                .thenReturn(Optional.of(residency));
+
+        Apartment apartment = new Apartment();
+        apartment.setId("apt-1");
+        apartment.setTowerId("tower-1");
+        when(apartmentRepository.findByIdAndDeletedFalse("apt-1")).thenReturn(Optional.of(apartment));
+        when(towerRepository.findByIdAndDeletedFalse("tower-1")).thenReturn(Optional.empty());
+        when(residentRepository.findByIdAndDeletedFalse("resident-1"))
+                .thenReturn(Optional.of(new Resident()));
+        when(billingPeriodRepository.findFirstByDeletedFalseOrderByCreatedAtDesc())
+                .thenReturn(Optional.empty());
+        when(invoiceRepository.findRecentInvoicesByApartmentId(eq("apt-1"), org.mockito.ArgumentMatchers.any()))
+                .thenReturn(List.<Invoice>of());
+
+        try (MockedStatic<SecurityUtils> securityUtils = mockStatic(SecurityUtils.class)) {
+            securityUtils.when(SecurityUtils::getUsername).thenReturn("resident-user");
+
+            residentPortalService.getHome();
+
+            ArgumentCaptor<Pageable> pageableCaptor = ArgumentCaptor.forClass(Pageable.class);
+            verify(invoiceRepository).findRecentInvoicesByApartmentId(eq("apt-1"), pageableCaptor.capture());
+            assertEquals(6, pageableCaptor.getValue().getPageSize());
+        }
+    }
 
     @Test
     void residentCancellationHasNoReasonAndReportsResidentAsActor() {

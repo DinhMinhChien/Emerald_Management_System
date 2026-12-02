@@ -580,7 +580,7 @@ public class ResidentServiceImplement implements ResidentService {
         CredentialRepresentation credential = new CredentialRepresentation();
         credential.setType(CredentialRepresentation.PASSWORD);
         credential.setValue(temporaryPassword);
-        credential.setTemporary(true);
+        credential.setTemporary(false);
         userRepresentation.setCredentials(List.of(credential));
 
         UsersResource users = keycloak.realm(realm).users();
@@ -644,7 +644,7 @@ public class ResidentServiceImplement implements ResidentService {
         CredentialRepresentation credential = new CredentialRepresentation();
         credential.setType(CredentialRepresentation.PASSWORD);
         credential.setValue(temporaryPassword);
-        credential.setTemporary(true);
+        credential.setTemporary(false);
         try {
             users.get(keycloakUser.getId()).resetPassword(credential);
         } catch (WebApplicationException exception) {
