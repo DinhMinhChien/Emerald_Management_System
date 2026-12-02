@@ -96,9 +96,9 @@ public class DashboardServiceImplement implements DashboardService {
         long acknowledgedIncidents = incidentRepository.countByDeletedFalseAndStatus(IncidentStatus.ACKNOWLEDGED); // Đã tiếp nhận
         long inProgressIncidents = incidentRepository.countByDeletedFalseAndStatus(IncidentStatus.IN_PROGRESS); // Đang xử lý
 
-        // Lấy danh sách 3 sự cố và 3 hóa đơn mới nhất
+        // Lấy danh sách 3 sự cố và 6 hóa đơn mới nhất
         List<Incident> latestIncidents = incidentRepository.findTop3ByDeletedFalseOrderByCreatedAtDesc();
-        List<Invoice> recentInvoices = invoiceRepository.findTop3ByDeletedFalseOrderByCreatedAtDesc();
+        List<Invoice> recentInvoices = invoiceRepository.findTop6ByDeletedFalseOrderByCreatedAtDesc();
 
         // 5. Gom nhóm apartmentId từ 2 danh sách trên để truy vấn DB một lần duy nhất (tránh lỗi N+1 query)
         Map<String, Apartment> apartmentsById = findApartmentsById(

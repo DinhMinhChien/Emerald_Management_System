@@ -50,7 +50,7 @@ public class ResidentPortalController {
     public ResponseEntity<BaseResponse<ResidentIncidentListResponse>> getIncidents(
             @RequestParam(required = false) String status,
             @RequestParam(defaultValue = "1") int pageNumber,
-            @RequestParam(defaultValue = "20") int pageSize
+            @RequestParam(defaultValue = "15") int pageSize
     ) {
         if (pageNumber < 1) {
             throw new org.example.emeraldmanagementsystem.exception.BusinessException(400, "VALIDATION_ERROR");
@@ -99,7 +99,7 @@ public class ResidentPortalController {
     @GetMapping("/invoices")
     public ResponseEntity<BaseResponse<ResidentInvoiceListResponse>> getInvoices(
             @RequestParam(defaultValue = "1") int pageNumber,
-            @RequestParam(defaultValue = "20") int pageSize
+            @RequestParam(defaultValue = "15") int pageSize
     ) {
         if (pageNumber < 1) {
             throw new org.example.emeraldmanagementsystem.exception.BusinessException(400, "VALIDATION_ERROR");

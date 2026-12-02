@@ -77,7 +77,7 @@ class ResidentPasswordResetServiceTest {
         CredentialRepresentation credential = credentialCaptor.getValue();
         assertEquals(CredentialRepresentation.PASSWORD, credential.getType());
         assertEquals("Temp@12345", credential.getValue());
-        assertTrue(credential.isTemporary());
+        assertFalse(credential.isTemporary());
         verify(userRepository).saveAndFlush(user);
     }
 

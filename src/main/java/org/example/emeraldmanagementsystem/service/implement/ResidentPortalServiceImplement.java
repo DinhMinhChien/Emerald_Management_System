@@ -130,7 +130,7 @@ public class ResidentPortalServiceImplement implements ResidentPortalService {
         List<ResidentHomeResponse.InvoiceSummaryItem> recentInvoices =
                 invoiceRepository.findRecentInvoicesByApartmentId(
                                 apartment.getId(),
-                                PageRequest.of(0, 3)
+                                PageRequest.of(0, 6)
                         ).stream()
                         .map(invoice -> billingPeriodRepository.findByIdAndDeletedFalse(invoice.getPeriodId())
                                 .map(period -> toInvoiceItem(invoice, period))

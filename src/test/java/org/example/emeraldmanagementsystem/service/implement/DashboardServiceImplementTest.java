@@ -52,7 +52,7 @@ class DashboardServiceImplementTest {
         when(billingPeriodRepository.findFirstByDeletedFalseOrderByCreatedAtDesc()).thenReturn(Optional.empty());
         stubIncidentCounts(2L, 1L, 1L);
         when(incidentRepository.findTop3ByDeletedFalseOrderByCreatedAtDesc()).thenReturn(List.of());
-        when(invoiceRepository.findTop3ByDeletedFalseOrderByCreatedAtDesc()).thenReturn(List.of());
+        when(invoiceRepository.findTop6ByDeletedFalseOrderByCreatedAtDesc()).thenReturn(List.of());
 
         DashboardResponse response = dashboardService.getDashboard();
 
@@ -105,14 +105,19 @@ class DashboardServiceImplementTest {
         incident.setCreatedAt(LocalDateTime.now());
         when(incidentRepository.findTop3ByDeletedFalseOrderByCreatedAtDesc()).thenReturn(List.of(incident));
 
-        Invoice invoice = new Invoice();
-        invoice.setId("invoice-1");
-        invoice.setApartmentId("apartment-1");
-        invoice.setRecipientName("Resident Name");
-        invoice.setTotalAmount(250L);
-        invoice.setDueDate(LocalDate.now().minusDays(1));
-        invoice.setStatus(InvoiceStatus.PENDING);
-        when(invoiceRepository.findTop3ByDeletedFalseOrderByCreatedAtDesc()).thenReturn(List.of(invoice));
+        List<Invoice> recentInvoices = java.util.stream.IntStream.range(0, 6)
+                .mapToObj(index -> {
+                    Invoice recentInvoice = new Invoice();
+                    recentInvoice.setId("invoice-" + index);
+                    recentInvoice.setApartmentId("apartment-1");
+                    recentInvoice.setRecipientName("Resident Name");
+                    recentInvoice.setTotalAmount(250L);
+                    recentInvoice.setDueDate(LocalDate.now().minusDays(1));
+                    recentInvoice.setStatus(InvoiceStatus.PENDING);
+                    return recentInvoice;
+                })
+                .toList();
+        when(invoiceRepository.findTop6ByDeletedFalseOrderByCreatedAtDesc()).thenReturn(recentInvoices);
 
         Apartment apartment = new Apartment();
         apartment.setId("apartment-1");
@@ -129,6 +134,7 @@ class DashboardServiceImplementTest {
         assertEquals("A-1205", response.latestIncidents().getFirst().apartmentCode());
         assertEquals("A-1205", response.recentInvoices().getFirst().apartmentCode());
         assertEquals("OVERDUE", response.recentInvoices().getFirst().displayStatus());
+        assertEquals(6, response.recentInvoices().size());
 
         JsonNode json = new ObjectMapper().findAndRegisterModules().valueToTree(response);
         assertTrue(json.path("incidents").has("new"));

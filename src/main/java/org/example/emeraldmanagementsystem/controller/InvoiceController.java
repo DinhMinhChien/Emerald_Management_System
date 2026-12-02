@@ -5,6 +5,7 @@ import org.example.emeraldmanagementsystem.common.BaseResponse;
 import org.example.emeraldmanagementsystem.dto.response.InvoiceListResponse;
 import org.example.emeraldmanagementsystem.dto.response.InvoiceSummaryResponse;
 import org.example.emeraldmanagementsystem.dto.response.InvoiceDetailResponse;
+import org.example.emeraldmanagementsystem.dto.response.MonthlyInvoiceSummaryResponse;
 import org.example.emeraldmanagementsystem.dto.request.InvoicePayRequest;
 import org.example.emeraldmanagementsystem.dto.request.InvoiceVoidRequest;
 import org.example.emeraldmanagementsystem.service.InvoiceService;
@@ -121,6 +122,18 @@ public class InvoiceController {
         );
     }
 
+    @GetMapping("/monthly-summary")
+    public ResponseEntity<BaseResponse<MonthlyInvoiceSummaryResponse>> getMonthlySummary(
+            @RequestParam(required = false) Integer year
+    ) {
+        return ResponseEntity.ok(
+                BaseResponse.ofSuccess(
+                        invoiceService.getMonthlySummary(year),
+                        "Lấy thống kê hóa đơn theo tháng thành công"
+                )
+        );
+    }
+
     @GetMapping
     public ResponseEntity<BaseResponse<InvoiceListResponse>> getInvoices(
             @RequestParam(required = false) String periodId,
@@ -131,7 +144,7 @@ public class InvoiceController {
             @RequestParam(required = false) String status,
             @RequestParam(required = false) String q,
             @RequestParam(defaultValue = "1") int pageNumber,
-            @RequestParam(defaultValue = "20") int pageSize
+            @RequestParam(defaultValue = "15") int pageSize
     ) {
         if (pageNumber < 1) {
             throw new org.example.emeraldmanagementsystem.exception.BusinessException(400, "VALIDATION_ERROR");

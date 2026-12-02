@@ -6,6 +6,7 @@ import org.example.emeraldmanagementsystem.common.enums.FeeType;
 import org.example.emeraldmanagementsystem.dto.response.InvoiceListResponse;
 import org.example.emeraldmanagementsystem.dto.response.InvoiceSummaryResponse;
 import org.example.emeraldmanagementsystem.dto.response.InvoiceDetailResponse;
+import org.example.emeraldmanagementsystem.dto.response.MonthlyInvoiceSummaryResponse;
 import org.example.emeraldmanagementsystem.dto.request.InvoicePayRequest;
 import org.example.emeraldmanagementsystem.dto.request.InvoiceVoidRequest;
 import org.example.emeraldmanagementsystem.exception.BusinessException;
@@ -31,6 +32,8 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
 import java.time.LocalDate;
+import java.time.Year;
+import java.time.ZoneId;
 import java.math.BigDecimal;
 import java.util.Optional;
 import java.util.List;
@@ -38,12 +41,15 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class InvoiceServiceImplementTest {
+    private static final ZoneId BUSINESS_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
+
     @Mock
     private InvoiceRepository invoiceRepository;
     @Mock
@@ -459,6 +465,72 @@ class InvoiceServiceImplementTest {
         InvoiceSummaryResponse response = invoiceService.getSummary(null, null, null, null);
 
         assertEquals(new InvoiceSummaryResponse(0, 0, 0, 0, 0), response);
+    }
+
+    @Test
+    void returnsTwelveMonthlySummariesAndFillsMonthsWithoutInvoices() {
+        when(invoiceRepository.getMonthlyInvoiceSummaries(eq(2026), eq(LocalDate.now(BUSINESS_ZONE))))
+                .thenReturn(List.of(monthlySummary(1, 175, 172, 2, 1)));
+
+        MonthlyInvoiceSummaryResponse response = invoiceService.getMonthlySummary(2026);
+
+        assertEquals(2026, response.year());
+        assertEquals(12, response.months().size());
+        assertEquals(
+                new MonthlyInvoiceSummaryResponse.Month(1, 175, 172, 2, 1, 98.3),
+                response.months().getFirst()
+        );
+        assertEquals(
+                new MonthlyInvoiceSummaryResponse.Month(2, 0, 0, 0, 0, 0.0),
+                response.months().get(1)
+        );
+    }
+
+    @Test
+    void rejectsInvalidMonthlySummaryYear() {
+        BusinessException exception = assertThrows(
+                BusinessException.class,
+                () -> invoiceService.getMonthlySummary(0)
+        );
+
+        assertEquals(400, exception.getErrorCode());
+        assertEquals("VALIDATION_ERROR", exception.getMessage());
+    }
+
+    @Test
+    void defaultsMonthlySummaryToCurrentBusinessYear() {
+        when(invoiceRepository.getMonthlyInvoiceSummaries(
+                eq(Year.now(BUSINESS_ZONE).getValue()),
+                eq(LocalDate.now(BUSINESS_ZONE))
+        )).thenReturn(List.of());
+
+        MonthlyInvoiceSummaryResponse response = invoiceService.getMonthlySummary(null);
+
+        assertEquals(Year.now(BUSINESS_ZONE).getValue(), response.year());
+        assertEquals(12, response.months().size());
+        assertTrue(response.months().stream().allMatch(month ->
+                month.total() == 0
+                        && month.paid() == 0
+                        && month.pending() == 0
+                        && month.overdue() == 0
+                        && month.collectionRate() == 0.0
+        ));
+    }
+
+    private InvoiceRepository.MonthlyInvoiceSummaryProjection monthlySummary(
+            int month,
+            long total,
+            long paid,
+            long pending,
+            long overdue
+    ) {
+        return new InvoiceRepository.MonthlyInvoiceSummaryProjection() {
+            public Integer getPeriodMonth() { return month; }
+            public Long getTotal() { return total; }
+            public Long getPaid() { return paid; }
+            public Long getPending() { return pending; }
+            public Long getOverdue() { return overdue; }
+        };
     }
 
     private InvoiceRepository.InvoiceSummaryProjection summary(
