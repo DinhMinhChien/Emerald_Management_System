@@ -2661,6 +2661,25 @@ Response lỗi mẫu (HTTP 404, `INCIDENT_NOT_FOUND` — không tìm thấy sự
 
 Các mã lỗi còn lại của API này dùng cùng cấu trúc; xem ý nghĩa tại mục 12.
 
+## 11.10 Realtime sự cố qua WebSocket
+
+Client kết nối STOMP tại `/ws` và gửi access token Keycloak trong STOMP `CONNECT` header:
+
+```text
+Authorization: Bearer <access-token>
+```
+
+Client chỉ được subscribe đúng một destination theo role:
+
+| Role | Destination | Nội dung |
+|---|---|---|
+| MANAGER | `/topic/manager/incidents` | Sự cố mới và các thay đổi trạng thái trong toàn hệ thống. |
+| RESIDENT | `/user/queue/incidents` | Sự cố mới và các thay đổi trạng thái thuộc căn hộ đang cư trú. |
+
+Server phát bản tin sau khi giao dịch lưu dữ liệu thành công. Payload gồm `eventType` (`CREATED` hoặc `STATUS_CHANGED`), `incidentId`, `apartmentId`, `title`, `area`, `status`, `assigneeName` và `occurredAt`. Client có thể dùng `incidentId` để tải lại chi tiết qua REST khi cần.
+
+Client không được gửi message lên server qua STOMP. Kết nối WebSocket hiện cho phép origin cấu hình bằng `app.websocket.allowed-origins` (mặc định `http://localhost:4300`).
+
 ## 12. Mã lỗi
 
 Các API có lỗi nghiệp vụ cụ thể đều trả về `ErrorResponse` theo mẫu tại mục 0. `systemMessage` chứa mã được nêu trong từng API; bảng dưới giải thích ý nghĩa từng mã.

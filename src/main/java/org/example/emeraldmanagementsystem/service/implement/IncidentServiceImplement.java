@@ -22,6 +22,7 @@ import org.example.emeraldmanagementsystem.repository.ResidentRepository;
 import org.example.emeraldmanagementsystem.repository.ResidencyRepository;
 import org.example.emeraldmanagementsystem.repository.UserRepository;
 import org.example.emeraldmanagementsystem.service.MinioStorageService;
+import org.example.emeraldmanagementsystem.service.IncidentRealtimeEventPublisher;
 import org.example.emeraldmanagementsystem.entity.Apartment;
 import org.example.emeraldmanagementsystem.entity.Incident;
 import org.example.emeraldmanagementsystem.entity.Tower;
@@ -66,6 +67,7 @@ public class IncidentServiceImplement implements IncidentService {
     private final ResidencyRepository residencyRepository;
     private final UserRepository userRepository;
     private final MinioStorageService minioStorageService;
+    private final IncidentRealtimeEventPublisher incidentRealtimeEventPublisher;
 
     @Override
     @Transactional(readOnly = true)
@@ -273,6 +275,7 @@ public class IncidentServiceImplement implements IncidentService {
                     attachment.setStorageKey(url);
                     incidentAttachmentRepository.saveAndFlush(attachment);
                 }
+                incidentRealtimeEventPublisher.publish("CREATED", savedIncident);
             } catch (RuntimeException exception) {
                 uploadedUrls.forEach(minioStorageService::delete);
                 if (exception instanceof DataIntegrityViolationException) {
@@ -308,6 +311,7 @@ public class IncidentServiceImplement implements IncidentService {
         event.setIncidentId(incident.getId());
         event.setStatus(IncidentStatus.ACKNOWLEDGED);
         incidentEventRepository.saveAndFlush(event);
+        incidentRealtimeEventPublisher.publish("STATUS_CHANGED", incident);
 
         return getIncidentDetails(incident.getId());
     }
@@ -340,6 +344,7 @@ public class IncidentServiceImplement implements IncidentService {
         event.setStatus(IncidentStatus.IN_PROGRESS);
         event.setAssigneeName(assigneeName);
         incidentEventRepository.saveAndFlush(event);
+        incidentRealtimeEventPublisher.publish("STATUS_CHANGED", incident);
 
         return getIncidentDetails(incident.getId());
     }
@@ -370,6 +375,7 @@ public class IncidentServiceImplement implements IncidentService {
         event.setAssigneeName(incident.getAssigneeName());
         event.setNote(note);
         incidentEventRepository.saveAndFlush(event);
+        incidentRealtimeEventPublisher.publish("STATUS_CHANGED", incident);
 
         return getIncidentDetails(incident.getId());
     }
@@ -396,6 +402,7 @@ public class IncidentServiceImplement implements IncidentService {
         event.setStatus(IncidentStatus.ACKNOWLEDGED);
         event.setAssigneeName(null);
         incidentEventRepository.saveAndFlush(event);
+        incidentRealtimeEventPublisher.publish("STATUS_CHANGED", incident);
 
         return getIncidentDetails(incident.getId());
     }
@@ -449,6 +456,7 @@ public class IncidentServiceImplement implements IncidentService {
         event.setNote(note);
         event.setCreatedBy(actorName);
         incidentEventRepository.saveAndFlush(event);
+        incidentRealtimeEventPublisher.publish("STATUS_CHANGED", incident);
 
         return getIncidentDetails(incident.getId());
     }

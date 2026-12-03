@@ -46,6 +46,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import org.example.emeraldmanagementsystem.service.MinioStorageService;
+import org.example.emeraldmanagementsystem.service.IncidentRealtimeEventPublisher;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -70,6 +71,7 @@ public class ResidentPortalServiceImplement implements ResidentPortalService {
     private final InvoiceItemRepository invoiceItemRepository;
     private final IncidentAttachmentRepository incidentAttachmentRepository;
     private final IncidentEventRepository incidentEventRepository;
+    private final IncidentRealtimeEventPublisher incidentRealtimeEventPublisher;
     private final MinioProperties minioProperties;
     private final MinioStorageService minioStorageService;
 
@@ -542,6 +544,7 @@ public class ResidentPortalServiceImplement implements ResidentPortalService {
                     attachment.setStorageKey(url);
                     incidentAttachmentRepository.saveAndFlush(attachment);
                 }
+                incidentRealtimeEventPublisher.publish("CREATED", savedIncident);
             } catch (RuntimeException exception) {
                 uploadedUrls.forEach(minioStorageService::delete);
                 throw exception;
@@ -579,6 +582,7 @@ public class ResidentPortalServiceImplement implements ResidentPortalService {
         event.setStatus(IncidentStatus.CANCELLED);
         event.setCreatedBy(context.user().getUsername());
         incidentEventRepository.saveAndFlush(event);
+        incidentRealtimeEventPublisher.publish("STATUS_CHANGED", incident);
 
         return getIncidentDetails(incident.getId());
     }

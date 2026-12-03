@@ -25,6 +25,7 @@ import org.example.emeraldmanagementsystem.repository.ApartmentRepository;
 import org.example.emeraldmanagementsystem.repository.IncidentRepository;
 import org.example.emeraldmanagementsystem.repository.TowerRepository;
 import org.example.emeraldmanagementsystem.service.MinioStorageService;
+import org.example.emeraldmanagementsystem.service.IncidentRealtimeEventPublisher;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -65,6 +66,8 @@ class IncidentServiceImplementTest {
     private UserRepository userRepository;
     @Mock
     private MinioStorageService minioStorageService;
+    @Mock
+    private IncidentRealtimeEventPublisher incidentRealtimeEventPublisher;
     @InjectMocks
     private IncidentServiceImplement incidentService;
 

@@ -25,6 +25,7 @@ import org.example.emeraldmanagementsystem.repository.UserRepository;
 import org.example.emeraldmanagementsystem.repository.VehicleRepository;
 import org.example.emeraldmanagementsystem.config.MinioProperties;
 import org.example.emeraldmanagementsystem.service.MinioStorageService;
+import org.example.emeraldmanagementsystem.service.IncidentRealtimeEventPublisher;
 import org.example.emeraldmanagementsystem.utils.SecurityUtils;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -75,6 +76,8 @@ class ResidentPortalServiceImplementTest {
     private MinioProperties minioProperties;
     @Mock
     private MinioStorageService minioStorageService;
+    @Mock
+    private IncidentRealtimeEventPublisher incidentRealtimeEventPublisher;
     @InjectMocks
     private ResidentPortalServiceImplement residentPortalService;
 
