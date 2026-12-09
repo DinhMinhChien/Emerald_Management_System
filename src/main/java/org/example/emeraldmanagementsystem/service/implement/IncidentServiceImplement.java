@@ -21,7 +21,7 @@ import org.example.emeraldmanagementsystem.repository.IncidentAttachmentReposito
 import org.example.emeraldmanagementsystem.repository.ResidentRepository;
 import org.example.emeraldmanagementsystem.repository.ResidencyRepository;
 import org.example.emeraldmanagementsystem.repository.UserRepository;
-import org.example.emeraldmanagementsystem.service.MinioStorageService;
+import org.example.emeraldmanagementsystem.service.CloudinaryStorageService;
 import org.example.emeraldmanagementsystem.service.IncidentRealtimeEventPublisher;
 import org.example.emeraldmanagementsystem.entity.Apartment;
 import org.example.emeraldmanagementsystem.entity.Incident;
@@ -50,6 +50,7 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class IncidentServiceImplement implements IncidentService {
     private static final ZoneId BUSINESS_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
+    private static final int MAX_INCIDENT_ATTACHMENTS = 1;
     private static final Set<String> VALID_STATUSES = Set.of(
             "NEW",
             "ACKNOWLEDGED",
@@ -66,7 +67,7 @@ public class IncidentServiceImplement implements IncidentService {
     private final ResidentRepository residentRepository;
     private final ResidencyRepository residencyRepository;
     private final UserRepository userRepository;
-    private final MinioStorageService minioStorageService;
+    private final CloudinaryStorageService cloudinaryStorageService;
     private final IncidentRealtimeEventPublisher incidentRealtimeEventPublisher;
 
     @Override
@@ -222,7 +223,7 @@ public class IncidentServiceImplement implements IncidentService {
         }
 
         List<MultipartFile> safeFiles = files == null ? List.of() : files;
-        if (safeFiles.size() > 5) {
+        if (safeFiles.size() > MAX_INCIDENT_ATTACHMENTS) {
             throw new BusinessException(422, "TOO_MANY_FILES");
         }
         java.util.List<String> uploadedUrls = new ArrayList<>();
@@ -238,7 +239,7 @@ public class IncidentServiceImplement implements IncidentService {
                 if (extension == null) {
                     throw new BusinessException(422, "FILE_TYPE_NOT_ALLOWED");
                 }
-                uploadedUrls.add(minioStorageService.uploadIncidentImage(file, extension));
+                uploadedUrls.add(cloudinaryStorageService.uploadIncidentImage(file, extension));
             }
 
             Incident incident = new Incident();
@@ -277,7 +278,7 @@ public class IncidentServiceImplement implements IncidentService {
                 }
                 incidentRealtimeEventPublisher.publish("CREATED", savedIncident);
             } catch (RuntimeException exception) {
-                uploadedUrls.forEach(minioStorageService::delete);
+                uploadedUrls.forEach(cloudinaryStorageService::delete);
                 if (exception instanceof DataIntegrityViolationException) {
                     throw exception;
                 }
@@ -286,7 +287,7 @@ public class IncidentServiceImplement implements IncidentService {
 
             return getIncidentDetails(savedIncident.getId());
         } catch (BusinessException exception) {
-            uploadedUrls.forEach(minioStorageService::delete);
+            uploadedUrls.forEach(cloudinaryStorageService::delete);
             throw exception;
         }
     }
@@ -610,16 +611,10 @@ public class IncidentServiceImplement implements IncidentService {
 
     private IncidentDetailResponse.Attachment toAttachment(IncidentAttachment attachment) {
         String storageKey = attachment.getStorageKey();
-        String url = storageKey;
-        if (storageKey != null
-                && !storageKey.startsWith("http://")
-                && !storageKey.startsWith("https://")) {
-            url = "https://minio.example.com/emerald/" + storageKey;
-        }
         String fileName = storageKey == null
                 ? null
                 : storageKey.substring(storageKey.lastIndexOf('/') + 1);
-        return new IncidentDetailResponse.Attachment(attachment.getId(), fileName, url);
+        return new IncidentDetailResponse.Attachment(attachment.getId(), fileName, storageKey);
     }
 
     private IncidentDetailResponse.TimelineItem toTimelineItem(IncidentEvent event) {

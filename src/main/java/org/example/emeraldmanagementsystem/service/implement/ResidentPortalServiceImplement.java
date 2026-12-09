@@ -21,7 +21,7 @@ import org.example.emeraldmanagementsystem.entity.Invoice;
 import org.example.emeraldmanagementsystem.entity.InvoiceItem;
 import org.example.emeraldmanagementsystem.entity.IncidentAttachment;
 import org.example.emeraldmanagementsystem.entity.IncidentEvent;
-import org.example.emeraldmanagementsystem.config.MinioProperties;
+//
 import org.example.emeraldmanagementsystem.entity.Residency;
 import org.example.emeraldmanagementsystem.entity.Tower;
 import org.example.emeraldmanagementsystem.entity.User;
@@ -45,7 +45,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
-import org.example.emeraldmanagementsystem.service.MinioStorageService;
+import org.example.emeraldmanagementsystem.service.CloudinaryStorageService;
 import org.example.emeraldmanagementsystem.service.IncidentRealtimeEventPublisher;
 
 import java.time.LocalDate;
@@ -59,6 +59,7 @@ import java.util.Locale;
 @RequiredArgsConstructor
 public class ResidentPortalServiceImplement implements ResidentPortalService {
     private static final ZoneId BUSINESS_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
+    private static final int MAX_INCIDENT_ATTACHMENTS = 1;
     private final UserRepository userRepository;
     private final ResidentRepository residentRepository;
     private final ResidencyRepository residencyRepository;
@@ -72,8 +73,7 @@ public class ResidentPortalServiceImplement implements ResidentPortalService {
     private final IncidentAttachmentRepository incidentAttachmentRepository;
     private final IncidentEventRepository incidentEventRepository;
     private final IncidentRealtimeEventPublisher incidentRealtimeEventPublisher;
-    private final MinioProperties minioProperties;
-    private final MinioStorageService minioStorageService;
+    private final CloudinaryStorageService cloudinaryStorageService;
 
     private record ApartmentContext(Apartment apartment, Residency residency, User user) {
     }
@@ -498,7 +498,7 @@ public class ResidentPortalServiceImplement implements ResidentPortalService {
         }
         ApartmentContext context = getAuthenticatedApartmentContext();
         List<MultipartFile> safeFiles = files == null ? List.of() : files;
-        if (safeFiles.size() > 5) {
+        if (safeFiles.size() > MAX_INCIDENT_ATTACHMENTS) {
             throw new BusinessException(422, "TOO_MANY_FILES");
         }
 
@@ -515,7 +515,7 @@ public class ResidentPortalServiceImplement implements ResidentPortalService {
                 if (extension == null) {
                     throw new BusinessException(422, "FILE_TYPE_NOT_ALLOWED");
                 }
-                uploadedUrls.add(minioStorageService.uploadIncidentImage(file, extension));
+                uploadedUrls.add(cloudinaryStorageService.uploadIncidentImage(file, extension));
             }
 
             Resident resident = residentRepository.findByIdAndDeletedFalse(context.user().getResidentId())
@@ -546,12 +546,12 @@ public class ResidentPortalServiceImplement implements ResidentPortalService {
                 }
                 incidentRealtimeEventPublisher.publish("CREATED", savedIncident);
             } catch (RuntimeException exception) {
-                uploadedUrls.forEach(minioStorageService::delete);
+                uploadedUrls.forEach(cloudinaryStorageService::delete);
                 throw exception;
             }
             return getIncidentDetails(savedIncident.getId());
         } catch (BusinessException exception) {
-            uploadedUrls.forEach(minioStorageService::delete);
+            uploadedUrls.forEach(cloudinaryStorageService::delete);
             throw exception;
         }
     }
@@ -626,19 +626,10 @@ public class ResidentPortalServiceImplement implements ResidentPortalService {
 
     private ResidentIncidentDetailResponse.Attachment toResidentAttachment(IncidentAttachment attachment) {
         String storageKey = attachment.getStorageKey();
-        String url = storageKey;
-        if (storageKey != null
-                && !storageKey.startsWith("http://")
-                && !storageKey.startsWith("https://")
-                && minioProperties != null) {
-            url = minioProperties.getUrl().replaceAll("/$", "")
-                    + "/" + minioProperties.getBucketName()
-                    + "/" + storageKey;
-        }
         String fileName = storageKey == null
                 ? null
                 : storageKey.substring(storageKey.lastIndexOf('/') + 1);
-        return new ResidentIncidentDetailResponse.Attachment(attachment.getId(), fileName, url);
+        return new ResidentIncidentDetailResponse.Attachment(attachment.getId(), fileName, storageKey);
     }
 
     private String timelineNote(List<IncidentEvent> events, IncidentStatus status) {

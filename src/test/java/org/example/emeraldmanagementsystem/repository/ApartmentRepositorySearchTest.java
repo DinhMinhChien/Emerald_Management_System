@@ -24,7 +24,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
-@SpringBootTest
+@SpringBootTest(properties = {
+        "cloudinary.cloud-name=test-cloud",
+        "cloudinary.api-key=test-api-key",
+        "cloudinary.api-secret=test-api-secret"
+})
 @Transactional(readOnly = true)
 class ApartmentRepositorySearchTest {
     @Autowired
