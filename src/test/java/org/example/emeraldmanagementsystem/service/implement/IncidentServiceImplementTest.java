@@ -24,7 +24,7 @@ import org.example.emeraldmanagementsystem.exception.BusinessException;
 import org.example.emeraldmanagementsystem.repository.ApartmentRepository;
 import org.example.emeraldmanagementsystem.repository.IncidentRepository;
 import org.example.emeraldmanagementsystem.repository.TowerRepository;
-import org.example.emeraldmanagementsystem.service.MinioStorageService;
+import org.example.emeraldmanagementsystem.service.CloudinaryStorageService;
 import org.example.emeraldmanagementsystem.service.IncidentRealtimeEventPublisher;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -65,7 +65,7 @@ class IncidentServiceImplementTest {
     @Mock
     private UserRepository userRepository;
     @Mock
-    private MinioStorageService minioStorageService;
+    private CloudinaryStorageService cloudinaryStorageService;
     @Mock
     private IncidentRealtimeEventPublisher incidentRealtimeEventPublisher;
     @InjectMocks
@@ -281,13 +281,13 @@ class IncidentServiceImplementTest {
     }
 
     @Test
-    void rejectsTooManyIncidentFiles() {
+    void rejectsMoreThanOneIncidentFile() {
         Apartment apartment = new Apartment();
         apartment.setId("apt-1");
         when(apartmentRepository.findByIdAndDeletedFalse("apt-1")).thenReturn(Optional.of(apartment));
 
         List<org.springframework.web.multipart.MultipartFile> files =
-                java.util.stream.IntStream.range(0, 6)
+                java.util.stream.IntStream.range(0, 2)
                 .<org.springframework.web.multipart.MultipartFile>mapToObj(index -> new MockMultipartFile(
                         "files",
                         "image-" + index + ".jpg",
