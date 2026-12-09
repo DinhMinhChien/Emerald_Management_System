@@ -1944,7 +1944,7 @@ Response 200:
       {
         "id": "att_01",
         "fileName": "hanh-lang.jpg",
-        "url": "https://minio.example.com/emerald/incidents/2026/11/5d0c1e7a-3b4f-4c1e-9a52-0f6d8e21b7aa.jpg"
+        "url": "https://res.cloudinary.com/<cloud-name>/image/upload/v1763946600/incidents/2026/11/5d0c1e7a-3b4f-4c1e-9a52-0f6d8e21b7aa.jpg"
       }
     ],
     "timeline": [
@@ -2030,8 +2030,8 @@ Response 201: dạng `IncidentDetail` (10.3) với `status` ACKNOWLEDGED, `timel
 Quy tắc:
 
 - `channel` là PHONE | IN\_PERSON | OTHER. `reportedBy` phải là người đang cư trú tại căn. `reporterName` dùng khi chọn "Khác (nhập tên)". Tòa được xác định từ căn hộ nếu cần hiển thị.
-- Ảnh: chỉ nhận image/jpeg, image/png, image/webp, tối đa 5 ảnh mỗi yêu cầu, mỗi ảnh tối đa 5 MB (đề xuất). Backend kiểm tra loại file thật bằng nội dung file, không chỉ dựa vào `Content-Type` hay đuôi file.
-- Backend lưu ảnh lên MinIO với tên đối tượng ngẫu nhiên dạng `incidents/{yyyy}/{MM}/{uuid}.{ext}`, rồi lưu URL vào cột `storage_key` của `incident_attachments`. Nếu giao dịch DB lỗi thì backend xóa các ảnh vừa tải lên.
+- Ảnh: chỉ nhận image/jpeg, image/png, image/webp, tối đa 1 ảnh mỗi yêu cầu, ảnh tối đa 5 MB. Backend kiểm tra loại file thật bằng nội dung file, không chỉ dựa vào `Content-Type` hay đuôi file.
+- Backend lưu ảnh lên Cloudinary trong thư mục `incidents/{yyyy}/{MM}` với public ID ngẫu nhiên, rồi lưu secure URL vào cột `storage_key` của `incident_attachments`. Nếu giao dịch DB lỗi thì backend cố gắng xóa các ảnh vừa tải lên.
 - Lỗi: 404 APARTMENT\_NOT\_FOUND, 422 REPORTER\_REQUIRED, 422 REPORTER\_NOT\_IN\_APARTMENT, 422 FILE\_TYPE\_NOT\_ALLOWED, 422 FILE\_TOO\_LARGE, 422 TOO\_MANY\_FILES, 502 STORAGE\_ERROR.
 
 
@@ -2551,7 +2551,7 @@ Response 200:
       {
         "id": "att_02",
         "fileName": "cau-thang.jpg",
-        "url": "https://minio.example.com/emerald/incidents/2026/11/9a1b2c3d-5e6f-4a7b-8c9d-1e2f3a4b5c6d.jpg"
+        "url": "https://res.cloudinary.com/<cloud-name>/image/upload/v1763946600/incidents/2026/11/9a1b2c3d-5e6f-4a7b-8c9d-1e2f3a4b5c6d.jpg"
       }
     ],
     "timeline": [
@@ -2742,7 +2742,7 @@ Các API có lỗi nghiệp vụ cụ thể đều trả về `ErrorResponse` th
 | FILE\_TOO\_LARGE | 422 | Tệp ảnh vượt quá dung lượng tối đa. |
 | TOO\_MANY\_FILES | 422 | Số lượng ảnh vượt quá giới hạn mỗi yêu cầu. |
 | IDENTITY\_PROVIDER\_ERROR | 502 | Không thể hoàn tất thao tác với Keycloak. |
-| STORAGE\_ERROR | 502 | Không thể lưu ảnh lên MinIO. |
+| STORAGE\_ERROR | 502 | Không thể lưu ảnh lên Cloudinary. |
 | VEHICLE\_QUOTA\_NOT\_CONFIGURED | 500 | Hệ thống chưa cấu hình hạn mức loại xe. |
 | EXPORT\_GENERATION\_FAILED | 500 | Không thể tạo tệp xuất hóa đơn. |
 | PDF\_GENERATION\_FAILED | 500 | Không thể tạo tệp PDF hóa đơn/biên lai. |
@@ -2805,7 +2805,8 @@ Header chung của mọi màn BQL và cư dân (tên người đăng nhập, "Ba
 8. **Vá mục cũ cho khớp mockup.** Mục 8.2 thêm `apartmentStatus` (mockup hiện nhãn "Đang sửa chữa" ở dòng căn). Mục 6.2 thêm `account.createdAt` (ô "Ngày cấp" tài khoản) và `currentResidency.housemates` (dòng "cùng ở: ...").
 9. **Dòng trạng thái cũ trong ghi chú của tôi.** Trước đây tôi ghi nhận sự cố có thêm trạng thái chờ cư dân xác nhận. Mockup và tài liệu controller mới (27/11) đã bỏ trạng thái đó, nên bản thiết kế này theo luồng NEW, ACKNOWLEDGED, IN\_PROGRESS, CLOSED hoặc CANCELLED.
 10. **Đã đối chiếu với `emerald_schema.sql`.** `invoices` dùng `void_reason`, `void_note`, `voided_at` và lưu thanh toán trên chính hóa đơn; không có bảng `payments`. `incidents.cancel_reason` và `incident_events.note` đều cho phép null, nên cư dân có thể hủy không kèm lý do và ghi chú kết quả xử lý có thể để trống.
-11. **Ảnh sự cố lưu qua backend (thay cho 3.4, 3.5 cũ).** Đã bỏ hai endpoint cấp URL tải lên và URL xem có thời hạn. Ảnh gửi cùng request tạo sự cố (multipart), backend lưu lên MinIO và trả `url` để frontend hiển thị trực tiếp. Hệ quả cần biết:
-    - Frontend lấy ảnh thẳng từ `url` nên bucket phải cho đọc công khai (hoặc đặt sau một proxy/CDN). Quy tắc cũ "chỉ BQL hoặc cư dân thuộc căn mới xem được ảnh" không còn được kiểm tra ở backend. Tên đối tượng là UUID ngẫu nhiên nên khó đoán, nhưng ai có link thì xem được. Nếu ảnh sự cố cần riêng tư thì phải quay lại URL có thời hạn.
-    - Backend cần cấu hình giới hạn multipart đủ cho 5 ảnh mỗi request (tổng khoảng 25 MB).
-    - Cột `incident_attachments.storage_key` lưu luôn URL đầy đủ của ảnh, không có tên riêng cho URL. Vì vậy sau này đổi địa chỉ MinIO thì phải cập nhật lại dữ liệu cũ.
+11. **Ảnh sự cố lưu qua backend (thay cho 3.4, 3.5 cũ).** Đã bỏ hai endpoint cấp URL tải lên và URL xem có thời hạn. Ảnh gửi cùng request tạo sự cố (multipart), backend lưu lên Cloudinary và trả `url` để frontend hiển thị trực tiếp. Hệ quả cần biết:
+    - Frontend lấy ảnh thẳng từ `url` nên tài nguyên Cloudinary phải cho đọc công khai (hoặc đặt sau một proxy/CDN). Quy tắc cũ "chỉ BQL hoặc cư dân thuộc căn mới xem được ảnh" không còn được kiểm tra ở backend. Tên đối tượng là UUID ngẫu nhiên nên khó đoán, nhưng ai có link thì xem được. Nếu ảnh sự cố cần riêng tư thì phải quay lại URL có thời hạn.
+    - Backend cấu hình giới hạn multipart 5 MB mỗi file và 6 MB mỗi request.
+    - Backend cần các biến môi trường `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` và `CLOUDINARY_API_SECRET`; không đặt API secret trong file cấu hình có thể commit.
+    - Cột `incident_attachments.storage_key` lưu URL đầy đủ. URL MinIO đã lưu từ trước không được tự chuyển sang Cloudinary; cần chuyển dữ liệu ảnh cũ riêng nếu muốn tiếp tục hiển thị sau khi MinIO ngừng hoạt động.

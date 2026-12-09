@@ -11,6 +11,7 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.beans.factory.annotation.Value;
 
 import java.util.Collection;
 import java.util.Collections;
@@ -22,6 +23,8 @@ import java.util.stream.Collectors;
 @EnableWebSecurity
 @EnableMethodSecurity
 public class SecurityConfig {
+    @Value("${keycloak.resource:auth-user}")
+    private String rolesClientId;
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
@@ -52,14 +55,12 @@ public class SecurityConfig {
                 return Collections.emptyList();
             }
 
-            // 2. Lấy client "auth-user" bên trong resource_access
-            Object authUserObj = resourceAccess.get("auth-user");
-            if (!(authUserObj instanceof Map<?, ?> authUser)) {
+            Object clientAccessObj = resourceAccess.get(rolesClientId);
+            if (!(clientAccessObj instanceof Map<?, ?> clientAccess)) {
                 return Collections.emptyList();
             }
 
-            // 3. Lấy danh sách roles bên trong "auth-user"
-            Object rolesObj = authUser.get("roles");
+            Object rolesObj = clientAccess.get("roles");
             if (!(rolesObj instanceof Collection<?> roles)) {
                 return Collections.emptyList();
             }

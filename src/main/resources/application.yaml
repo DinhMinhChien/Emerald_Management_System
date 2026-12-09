@@ -3,27 +3,30 @@ spring:
     name: emerald-management-system
   jackson:
     default-property-inclusion: always
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
   security:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: http://localhost:9998/realms/EMERALD-AUTHENTICATION
-          jwk-set-uri: http://localhost:9998/realms/EMERALD-AUTHENTICATION/protocol/openid-connect/certs
+          issuer-uri: https://lemur-5.cloud-iam.com/auth/realms/web-deployment
+          jwk-set-uri: https://lemur-5.cloud-iam.com/auth/realms/web-deployment/protocol/openid-connect/certs
   datasource:
     username: ${MYSQL_USERNAME:root}
     password: ${MYSQL_ROOT_PASSWORD:Dinhminhchien@123}
     url: "jdbc:mysql://localhost:3306/emerald_system"
 keycloak:
-  auth-server-url: http://localhost:9998
-  realm: EMERALD-AUTHENTICATION
-  resource: auth-user
+  auth-server-url: https://lemur-5.cloud-iam.com/auth
+  realm: web-deployment
+  resource: emerald-auth
   credentials:
-    secret: 'KQb0Wv7MWo5HddFlMu7qCizuEkq90nxh'
+    secret: 'YEZdzw3P1O8Y2Np3c0WlMwCVty0bAxmAPVFuIJvaZyMQvYdYKIiow51sICaTxiDo9JhJSoR9vfxEAc2fVybeuU'
 server:
   port: 3333
 
-minio:
-  url: http://localhost:9002
-  access-key: admin
-  secret-key: password123
-  bucket-name: emerald
+cloudinary:
+  cloud-name: ${CLOUDINARY_CLOUD_NAME:emerald-system-cloudinary}
+  api-key: ${CLOUDINARY_API_KEY:689314495525238}
+  api-secret: ${CLOUDINARY_API_SECRET:Le7csFlhsqz5ZXiKk9qf3C4nQ4I}
