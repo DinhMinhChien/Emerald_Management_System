@@ -15,7 +15,7 @@ public class CorsConfig {
     public CorsWebFilter corsWebFilter() {
         CorsConfiguration corsConfig = new CorsConfiguration();
         // Cho phép frontend gọi đến (ví dụ localhost:4200 của Angular)
-        corsConfig.setAllowedOrigins(Arrays.asList("http://localhost:4300"));
+        corsConfig.setAllowedOrigins(Arrays.asList("https://emerald-management-system-fe.onrender.com"));
         corsConfig.setMaxAge(3600L);
         corsConfig.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         corsConfig.setAllowedHeaders(Arrays.asList("Authorization", "Content-Type", "Accept"));

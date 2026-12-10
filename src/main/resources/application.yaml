@@ -14,19 +14,19 @@ spring:
           issuer-uri: https://lemur-5.cloud-iam.com/auth/realms/web-deployment
           jwk-set-uri: https://lemur-5.cloud-iam.com/auth/realms/web-deployment/protocol/openid-connect/certs
   datasource:
-    username: ${MYSQL_USERNAME:root}
-    password: ${MYSQL_ROOT_PASSWORD:Dinhminhchien@123}
-    url: "jdbc:mysql://localhost:3306/emerald_system"
+    username: ${MYSQL_USERNAME}
+    password: ${MYSQL_ROOT_PASSWORD}
+    url:      ${MYSQL_URL}
 keycloak:
-  auth-server-url: https://lemur-5.cloud-iam.com/auth
-  realm: web-deployment
-  resource: emerald-auth
+  auth-server-url: ${KEYCLOAK_AUTH_SERVER_URL}
+  realm: ${KEYCLOAK_REALM}
+  resource: ${KEYCLOAK_CLIENT_ID}
   credentials:
-    secret: 'YEZdzw3P1O8Y2Np3c0WlMwCVty0bAxmAPVFuIJvaZyMQvYdYKIiow51sICaTxiDo9JhJSoR9vfxEAc2fVybeuU'
+    secret: ${KEYCLOAK_CLIENT_SECRET}
 server:
-  port: 3333
+  port: ${PORT}
 
 cloudinary:
-  cloud-name: ${CLOUDINARY_CLOUD_NAME:emerald-system-cloudinary}
-  api-key: ${CLOUDINARY_API_KEY:689314495525238}
-  api-secret: ${CLOUDINARY_API_SECRET:Le7csFlhsqz5ZXiKk9qf3C4nQ4I}
+  cloud-name: ${CLOUDINARY_CLOUD_NAME}
+  api-key: ${CLOUDINARY_API_KEY}
+  api-secret: ${CLOUDINARY_API_SECRET}

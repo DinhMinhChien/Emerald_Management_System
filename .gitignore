@@ -1,5 +1,8 @@
 HELP.md
 target/
+.env
+start.ps1
+.dockerignore
 .mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/
