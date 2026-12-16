@@ -1,6 +1,7 @@
 package org.example.emeraldmanagementsystem.websocket;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.MessageChannel;
 import org.springframework.messaging.simp.stomp.StompCommand;
@@ -10,6 +11,7 @@ import org.springframework.messaging.support.MessageHeaderAccessor;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtException;
@@ -22,6 +24,7 @@ import java.util.Objects;
 
 @Component
 @RequiredArgsConstructor
+@Slf4j
 public class IncidentWebSocketAuthInterceptor implements ChannelInterceptor {
     private static final String MANAGER_DESTINATION = "/topic/manager/incidents";
     private static final String RESIDENT_DESTINATION = "/user/queue/incidents";
@@ -34,16 +37,36 @@ public class IncidentWebSocketAuthInterceptor implements ChannelInterceptor {
         StompHeaderAccessor accessor =
                 MessageHeaderAccessor.getAccessor(message, StompHeaderAccessor.class);
         if (accessor == null) {
+            log.warn("Rejected WebSocket message because STOMP headers are missing");
             throw new AccessDeniedException("STOMP headers are required");
         }
 
         StompCommand command = accessor.getCommand();
-        if (command == StompCommand.CONNECT) {
-            accessor.setUser(authenticate(accessor));
-        } else if (command == StompCommand.SUBSCRIBE) {
-            authorizeSubscription(accessor);
-        } else if (command == StompCommand.SEND) {
-            throw new AccessDeniedException("Clients cannot publish incident messages");
+        try {
+            if (command == StompCommand.CONNECT) {
+                Authentication authentication = authenticate(accessor);
+                accessor.setUser(authentication);
+                log.info("WebSocket STOMP connection authenticated: user={}, sessionId={}",
+                        authentication.getName(), accessor.getSessionId());
+            } else if (command == StompCommand.SUBSCRIBE) {
+                authorizeSubscription(accessor);
+                log.info("WebSocket subscription authorized: user={}, destination={}, sessionId={}",
+                        accessor.getUser().getName(), accessor.getDestination(), accessor.getSessionId());
+            } else if (command == StompCommand.DISCONNECT) {
+                log.info("WebSocket STOMP client disconnected: user={}, sessionId={}",
+                        accessor.getUser() != null ? accessor.getUser().getName() : "unknown",
+                        accessor.getSessionId());
+            } else if (command == StompCommand.SEND) {
+                throw new AccessDeniedException("Clients cannot publish incident messages");
+            }
+        } catch (AuthenticationException | AccessDeniedException exception) {
+            log.warn("Rejected WebSocket STOMP command: command={}, user={}, destination={}, sessionId={}, reason={}",
+                    command,
+                    accessor.getUser() != null ? accessor.getUser().getName() : "unknown",
+                    accessor.getDestination(),
+                    accessor.getSessionId(),
+                    exception.getMessage());
+            throw exception;
         }
         return message;
     }
