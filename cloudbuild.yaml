@@ -1,0 +1,37 @@
+substitutions:
+  _REGION: asia-southeast1
+  _REPOSITORY: emerald-management
+  _IMAGE: emerald-management
+  _SERVICE: emerald-management
+  _CONTEXT: .
+  _DOCKERFILE: Dockerfile
+
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - build
+      - -t
+      - '${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORY}/${_IMAGE}:$COMMIT_SHA'
+      - -f
+      - ${_CONTEXT}/${_DOCKERFILE}
+      - ${_CONTEXT}
+
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - push
+      - '${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORY}/${_IMAGE}:$COMMIT_SHA'
+
+  - name: gcr.io/google.com/cloudsdktool/cloud-sdk
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - '${_SERVICE}'
+      - '--image'
+      - '${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORY}/${_IMAGE}:$COMMIT_SHA'
+      - '--region'
+      - '${_REGION}'
+      - '--quiet'
+
+options:
+  logging: CLOUD_LOGGING_ONLY
