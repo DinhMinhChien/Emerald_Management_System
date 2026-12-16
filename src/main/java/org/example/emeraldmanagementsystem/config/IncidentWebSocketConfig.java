@@ -1,6 +1,7 @@
 package org.example.emeraldmanagementsystem.config;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.example.emeraldmanagementsystem.websocket.IncidentWebSocketAuthInterceptor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
@@ -15,6 +16,7 @@ import java.util.Arrays;
 @Configuration
 @EnableWebSocketMessageBroker
 @RequiredArgsConstructor
+@Slf4j
 public class IncidentWebSocketConfig implements WebSocketMessageBrokerConfigurer {
     private final IncidentWebSocketAuthInterceptor authInterceptor;
 
@@ -35,6 +37,8 @@ public class IncidentWebSocketConfig implements WebSocketMessageBrokerConfigurer
                 .filter(origin -> !origin.isEmpty())
                 .toArray(String[]::new);
         registry.addEndpoint("/ws").setAllowedOrigins(origins);
+        log.info("Registered WebSocket STOMP endpoint /ws with allowed origins: {}",
+                Arrays.toString(origins));
     }
 
     @Override

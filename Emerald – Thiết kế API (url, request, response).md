@@ -2678,7 +2678,7 @@ Client chỉ được subscribe đúng một destination theo role:
 
 Server phát bản tin sau khi giao dịch lưu dữ liệu thành công. Payload gồm `eventType` (`CREATED` hoặc `STATUS_CHANGED`), `incidentId`, `apartmentId`, `title`, `area`, `status`, `assigneeName` và `occurredAt`. Client có thể dùng `incidentId` để tải lại chi tiết qua REST khi cần.
 
-Client không được gửi message lên server qua STOMP. Kết nối WebSocket hiện cho phép origin cấu hình bằng `app.websocket.allowed-origins` (mặc định `http://localhost:4300`).
+Client không được gửi message lên server qua STOMP. Kết nối WebSocket cho phép các origin trong `app.websocket.allowed-origins`; biến môi trường `WEBSOCKET_ALLOWED_ORIGINS` có thể ghi đè danh sách này. Mặc định gồm `http://localhost:4300` và `https://emerald-management-system-fe.onrender.com`. Nhiều origin được phân tách bằng dấu phẩy.
 
 ## 12. Mã lỗi
 
