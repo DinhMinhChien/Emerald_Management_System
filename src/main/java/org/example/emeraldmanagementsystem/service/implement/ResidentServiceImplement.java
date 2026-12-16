@@ -545,6 +545,7 @@ public class ResidentServiceImplement implements ResidentService {
         apartment.setStatus(ApartmentStatus.OCCUPIED);
         apartmentRepository.saveAndFlush(apartment);
 
+        log.info("Creating resident head account for apartmentId={}", apartment.getId());
         createKeycloakUser(request);
         return new ResidentHeadCreateResponse(
                 resident.getId(),
@@ -593,10 +594,13 @@ public class ResidentServiceImplement implements ResidentService {
                 throw new BusinessException(409, "USERNAME_DUPLICATED");
             }
             if (response.getStatus() != 201) {
+                log.error("Identity provider returned HTTP {} while creating a resident account",
+                        response.getStatus());
                 throw new BusinessException(502, "IDENTITY_PROVIDER_ERROR");
             }
             keycloakUserId = getKeycloakUserId(response.getLocation());
             if (keycloakUserId == null) {
+                log.error("Identity provider created a resident account without a user location header");
                 cleanupKeycloakUserByUsername(users, username);
                 throw new BusinessException(502, "IDENTITY_PROVIDER_ERROR");
             }
@@ -619,6 +623,7 @@ public class ResidentServiceImplement implements ResidentService {
             List<ClientRepresentation> clients =
                     keycloak.realm(realm).clients().findByClientId(clientId);
             if (clients == null || clients.isEmpty()) {
+                log.error("Identity provider client '{}' was not found while assigning the resident role", clientId);
                 throw new BusinessException(502, "IDENTITY_PROVIDER_ERROR");
             }
             String clientUuid = clients.getFirst().getId();
