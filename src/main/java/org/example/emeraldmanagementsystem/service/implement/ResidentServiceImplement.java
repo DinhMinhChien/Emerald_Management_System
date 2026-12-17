@@ -56,6 +56,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 @Service
@@ -68,6 +69,13 @@ public class ResidentServiceImplement implements ResidentService {
     private static final String PASSWORD_UPPERCASE = "ABCDEFGHJKLMNPQRSTUVWXYZ";
     private static final String PASSWORD_DIGITS = "23456789";
     private static final String PASSWORD_SPECIAL = "!@#$%&*?";
+    private static final int MAX_IDENTITY_PROVIDER_ERROR_LENGTH = 1000;
+    private static final Pattern SENSITIVE_JSON_FIELD_PATTERN = Pattern.compile(
+            "(?i)(\"(?:access_token|refresh_token|id_token|client_secret|password)\"\\s*:\\s*\")[^\"]*(\")"
+    );
+    private static final Pattern SENSITIVE_FORM_FIELD_PATTERN = Pattern.compile(
+            "(?i)(\\b(?:access_token|refresh_token|id_token|client_secret|password)\\b\\s*[=:]\\s*)[^\\s&,]+"
+    );
 
     private final ResidentRepository residentRepository;
     private final ResidencyRepository residencyRepository;
@@ -594,8 +602,10 @@ public class ResidentServiceImplement implements ResidentService {
                 throw new BusinessException(409, "USERNAME_DUPLICATED");
             }
             if (response.getStatus() != 201) {
-                log.error("Identity provider returned HTTP {} while creating a resident account",
-                        response.getStatus());
+                log.error("Identity provider rejected resident account creation: status={}, reason={}, body={}",
+                        response.getStatus(),
+                        response.getStatusInfo().getReasonPhrase(),
+                        readIdentityProviderErrorBody(response));
                 throw new BusinessException(502, "IDENTITY_PROVIDER_ERROR");
             }
             keycloakUserId = getKeycloakUserId(response.getLocation());
@@ -612,7 +622,12 @@ public class ResidentServiceImplement implements ResidentService {
             if (status == 409) {
                 throw new BusinessException(409, "USERNAME_DUPLICATED");
             }
-            log.error("Identity provider error while creating resident account", exception);
+            Response response = exception.getResponse();
+            log.error("Identity provider error while creating resident account: status={}, reason={}, body={}",
+                    status,
+                    response == null ? "unknown" : response.getStatusInfo().getReasonPhrase(),
+                    readIdentityProviderErrorBody(response),
+                    exception);
             throw new BusinessException(502, "IDENTITY_PROVIDER_ERROR");
         } catch (ProcessingException exception) {
             log.error("Identity provider error while creating resident account", exception);
@@ -640,6 +655,29 @@ public class ResidentServiceImplement implements ResidentService {
             throw new BusinessException(502, "IDENTITY_PROVIDER_ERROR");
         }
         return keycloakUserId;
+    }
+
+    private String readIdentityProviderErrorBody(Response response) {
+        if (response == null || !response.hasEntity()) {
+            return "<empty>";
+        }
+
+        try {
+            String body = response.readEntity(String.class);
+            if (body == null || body.isBlank()) {
+                return "<empty>";
+            }
+            String sanitized = SENSITIVE_JSON_FIELD_PATTERN.matcher(body)
+                    .replaceAll("$1[REDACTED]$2");
+            sanitized = SENSITIVE_FORM_FIELD_PATTERN.matcher(sanitized)
+                    .replaceAll("$1[REDACTED]");
+            return sanitized.length() > MAX_IDENTITY_PROVIDER_ERROR_LENGTH
+                    ? sanitized.substring(0, MAX_IDENTITY_PROVIDER_ERROR_LENGTH) + "...[truncated]"
+                    : sanitized;
+        } catch (ProcessingException exception) {
+            log.warn("Unable to read identity provider error response body", exception);
+            return "<unavailable>";
+        }
     }
 
     private void resetKeycloakPassword(String username, String temporaryPassword) {
