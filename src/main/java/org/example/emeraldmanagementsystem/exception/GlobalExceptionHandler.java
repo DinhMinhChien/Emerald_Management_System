@@ -1,6 +1,8 @@
 package org.example.emeraldmanagementsystem.exception;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
 import org.springframework.context.MessageSource;
 import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.http.HttpStatus;
@@ -16,6 +18,7 @@ import java.util.stream.Collectors;
 
 @RequiredArgsConstructor
 @ControllerAdvice
+@Slf4j
 public class GlobalExceptionHandler {
     private final MessageSource messageSource ;
     private String getMessage(String key) {
@@ -63,6 +66,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler({Exception.class})
     public ResponseEntity<Object> handleException(Exception exception) {
         String message = getMessage("Exception.message");
+        log.error("Exception: ", exception);
         List<String> systemMessage = List.of("INTERNAL_SERVER_ERROR");
         int code = 500 ;
         ErrorResponse errorResponse = new ErrorResponse(message,systemMessage,code) ;
